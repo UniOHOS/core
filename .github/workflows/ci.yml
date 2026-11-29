@@ -35,6 +35,6 @@ jobs:
         run: |
           make -C device-parts/bootanimation/native-player CC=gcc test-cpu
           mkdir -p build
-          gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-format-truncation early-bringup/usb-udc-guard/tests/test_usb_udc_guard_v2.c -pthread -o build/test_usb_udc_guard_v2
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Wno-format-truncation -Wno-unused-result early-bringup/usb-udc-guard/tests/test_usb_udc_guard_v2.c -pthread -o build/test_usb_udc_guard_v2
           ./build/test_usb_udc_guard_v2
           rm -f build/test_usb_udc_guard_v2

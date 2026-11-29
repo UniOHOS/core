@@ -1,0 +1,65 @@
+{
+  "summary": {
+    "app": {
+      "bundleName": "com.dijun.control",
+      "bundleType": "app",
+      "version": {
+        "code": 2000000,
+        "name": "2.0.0"
+      }
+    },
+    "modules": [
+      {
+        "mainAbility": "EntryAbility",
+        "deviceType": [
+          "phone",
+          "default"
+        ],
+        "abilities": [
+          {
+            "name": "EntryAbility",
+            "label": "$string:EntryAbility_label",
+            "visible": true
+          },
+          {
+            "name": "PackageDirectInstallAbility",
+            "label": "$string:PkgInstall_label",
+            "visible": true
+          }
+        ],
+        "extensionAbilities": [
+          {
+            "name": "SettingsMenuExtAbility",
+            "type": "sys/commonUI"
+          },
+          {
+            "name": "QuickControlTileExtAbility",
+            "type": "sys/commonUI"
+          }
+        ],
+        "distro": {
+          "moduleType": "entry",
+          "installationFree": false,
+          "deliveryWithInstall": true,
+          "moduleName": "entry"
+        },
+        "apiVersion": {
+          "compatible": 12,
+          "releaseType": "Release",
+          "target": 26
+        }
+      }
+    ]
+  },
+  "packages": [
+    {
+      "deviceType": [
+        "phone",
+        "default"
+      ],
+      "moduleType": "entry",
+      "deliveryWithInstall": true,
+      "name": "entry-default"
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "module": {
+    "name": "entry",
+    "packageName": "entry",
+    "type": "entry",
+    "description": "$string:module_desc",
+    "mainElement": "EntryAbility",
+    "deviceTypes": [
+      "phone",
+      "default"
+    ],
+    "deliveryWithInstall": true,
+    "installationFree": false,
+    "pages": "$profile:main_pages",
+    "compileMode": "esmodule",
+    "virtualMachine": "ark12.0.2.0",
+    "abilities": [
+      {
+        "name": "EntryAbility",
+        "srcEntry": "./ets/entryability/EntryAbility.ets",
+        "description": "$string:EntryAbility_desc",
+        "icon": "$media:app_icon",
+        "label": "$string:EntryAbility_label",
+        "startWindowIcon": "$media:app_icon",
+        "startWindowBackground": "$color:start_window_background",
+        "launchType": "singleton",
+        "exported": true,
+        "skills": [
+          {
+            "actions": [
+              "action.settings.menu.v1",
+              "com.dijun.control.OPEN_SETTINGS"
+            ]
+          }
+        ],
+        "metadata": [
+          {
+            "name": "metadata.settings.menu.v1",
+            "value": "dijun_xring_advanced_settings",
+            "resource": "$profile:settings_menu"
+          }
+        ]
+      },
+      {
+        "name": "PackageDirectInstallAbility",
+        "srcEntry": "./ets/entryability/PackageDirectInstallAbility.ets",
+        "description": "$string:PkgInstall_desc",
+        "icon": "$media:app_icon",
+        "label": "$string:PkgInstall_label",
+        "startWindowIcon": "$media:app_icon",
+        "startWindowBackground": "$color:start_window_background",
+        "launchType": "standard",
+        "exported": true,
+        "skills": [
+          {
+            "actions": [
+              "ohos.want.action.viewData",
+              "ohos.want.action.sendData"
+            ],
+            "entities": [
+              "entity.system.default",
+              "entity.system.browsable"
+            ],
+            "uris": [
+              {
+                "scheme": "file",
+                "utd": "openharmony.hap",
+                "maxFileSupported": 1
+              },
+              {
+                "scheme": "file",
+                "utd": "openharmony.hsp",
+                "maxFileSupported": 1
+              },
+              {
+                "scheme": "file",
+                "utd": "openharmony.app",
+                "maxFileSupported": 1
+              },
+              {
+                "scheme": "file",
+                "utd": "com.android.apk",
+                "maxFileSupported": 1
+              },
+              {
+                "scheme": "file",
+                "type": "application/vnd.android.package-archive"
+              },
+              {
+                "scheme": "file",
+                "type": "application/vnd.openharmony.hap"
+              },
+              {
+                "scheme": "file",
+                "type": "application/vnd.openharmony.hsp"
+              },
+              {
+                "scheme": "file",
+                "type": "application/vnd.openharmony.app"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "extensionAbilities": [
+      {
+        "name": "SettingsMenuExtAbility",
+        "srcEntry": "./ets/extension/SettingsMenuExtAbility.ets",
+        "description": "$string:SettingsExt_desc",
+        "icon": "$media:app_icon",
+        "label": "$string:EntryAbility_label",
+        "type": "sys/commonUI",
+        "exported": true,
+        "permissions": [
+          "ohos.permission.ACCESS_SYSTEM_SETTINGS"
+        ],
+        "skills": [
+          {
+            "actions": [
+              "action.settings.menu.v1"
+            ]
+          }
+        ],
+        "metadata": [
+          {
+            "name": "metadata.settings.menu.v1",
+            "value": "dijun_xring_advanced_settings",
+            "resource": "$profile:settings_menu"
+          }
+        ]
+      },
+      {
+        "name": "QuickControlTileExtAbility",
+        "srcEntry": "./ets/extension/QuickControlTileExtAbility.ets",
+        "description": "$string:QuickTile_desc",
+        "icon": "$media:app_icon",
+        "label": "$string:QuickTile_label",
+        "type": "sys/commonUI",
+        "exported": true,
+        "skills": [
+          {
+            "actions": [
+              "com.dijun.control.QUICK_TILE"
+            ]
+          }
+        ]
+      }
+    ],
+    "requestPermissions": [
+      {
+        "name": "ohos.permission.ACCESS_SYSTEM_SETTINGS",
+        "reason": "$string:perm_settings_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility",
+            "SettingsMenuExtAbility"
+          ],
+          "when": "inuse"
+        }
+      }
+    ]
+  }
+}

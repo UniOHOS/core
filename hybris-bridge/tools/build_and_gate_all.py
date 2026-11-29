@@ -1,0 +1,797 @@
+#!/usr/bin/env python3
+"""
+100% offline (NO_LOCK) Wave 4.8 Mali-Hybris Dual-GPU deterministic 2-round (R1 == R2)
+cross-build + ARM64 OHOS ELF security gate + real Mali ELF closure + Normal /
+ASan+UBSan+LSan / TSan host test suite.
+Zero adb/hdc/fastboot calls; zero binary artifacts written into open-source tree.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+
+HOME_DIR = Path.home()
+SRC_PKG = Path(__file__).resolve().parent.parent
+WS_ROOT = Path(os.environ.get("UNIOHOS_WORKSPACE", str(SRC_PKG.parents[1].parent)))
+
+W43_OUT = WS_ROOT / "local-build/w43-p0-browser-ime-20261126/out"
+MALI_SO = WS_ROOT / "local-build/gpu-render-audit/images/os4-vendor/lib64/egl/libGLES_mali.so"
+OS4_LIBZ = WS_ROOT / "local-byof/vendor-ota/tmp/audit/rec_tree_4050/system/lib64/libz.so"
+OS4_LIBCPP = WS_ROOT / "local-build/phase2-ril-codec-camera-20261118/local-byof/vendor/sysroot/libc++.so"
+OHOS_MUSL = WS_ROOT / "local-build/phase2-ril-codec-camera-20261118/local-byof/system/sysroot/ld-musl-aarch64.so.1"
+W43_EGL = W43_OUT / "libEGL_impl.so"
+W43_VK = W43_OUT / "libvulkan_panfrost.so"
+VENDOR_EROFS = WS_ROOT / "local-build/phase5-wave4.1-r5p1-20261125/erofs/vendor-o1asic-207115-wave4.1-r5p1.erofs"
+FSCK_EROFS = WS_ROOT / "uniohos-tools/erofs-utils/bin/fsck.erofs"
+
+EXPECTED_GLESV2_SHA256 = "a8b4d2a31a80344e85334721cab258e3201b4b5a9e41e9d1e3e661e6766e00f2"
+EXPECTED_GLESV3_SHA256 = "7070f2aef19c85848919d0ee54ac7cb1318846ea49bd28c341339b034507904e"
+
+# W48-P1 zero-LD_LIBRARY_PATH RUNPATH contract: hotbind /data/vendor first, solidified /vendor/lib64 second
+P3_OHOS_RPATH = "$ORIGIN:/data/vendor/dijun/mali_hybris/lib64:/vendor/lib64/mali_hybris:/vendor/lib64"
+
+NDK_BIN = HOME_DIR / ".local/share/androidsdk/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+NDK_CXX = str(NDK_BIN / "aarch64-linux-android35-clang++")
+NDK_UNWIND_A = HOME_DIR / ".local/share/androidsdk/android-ndk/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/21/lib/linux/aarch64/libunwind.a"
+
+UNIOHOS_LLVM_BIN = HOME_DIR / "uniohos-toolchains/llvm/bin"
+OHOS_CLANG = str(UNIOHOS_LLVM_BIN / "clang")
+LLVM_READELF = str(UNIOHOS_LLVM_BIN / "llvm-readelf")
+OHOS_INC = str(HOME_DIR / "uniohos-sdk/openharmony/native/sysroot/usr/include")
+OHOS_ARCH_INC = f"{OHOS_INC}/aarch64-linux-ohos"
+OHOS_LIBC = str(HOME_DIR / "uniohos-sdk/openharmony/native/sysroot/usr/lib/aarch64-linux-ohos/libc.so")
+CLANG_INC = str(HOME_DIR / "uniohos-toolchains/llvm/lib/clang/18/include")
+
+DET_ENV = {
+    **os.environ,
+    "LC_ALL": "C",
+    "LANG": "C",
+    "SOURCE_DATE_EPOCH": "1700000000",
+    "ZERO_AR_DATE": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+}
+
+
+def safe_clean_dir(target: Path) -> None:
+    if not target.exists():
+        return
+    for p in sorted(target.rglob("*"), reverse=True):
+        if p.is_symlink() or p.is_file():
+            p.unlink()
+        elif p.is_dir():
+            p.rmdir()
+    target.rmdir()
+
+
+def run(cmd: list[str], cwd: Path = SRC_PKG, env: dict | None = None, capture: bool = False) -> str:
+    res = subprocess.run(cmd, cwd=str(cwd), env=env or DET_ENV, text=True,
+                         capture_output=capture, check=False)
+    if res.returncode != 0:
+        if capture:
+            sys.stderr.write(res.stdout + "\n" + res.stderr + "\n")
+        raise RuntimeError(f"Command failed ({res.returncode}): {' '.join(cmd)}")
+    return res.stdout if capture else ""
+
+
+def sha256_file(p: Path) -> str:
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        while True:
+            b = f.read(65536)
+            if not b:
+                break
+            h.update(b)
+    return h.hexdigest()
+
+
+def nm_defined(path: Path) -> set[str]:
+    out = run(["nm", "-D", "--defined-only", str(path)], capture=True)
+    return {l.split()[-1].split("@")[0] for l in out.splitlines() if l.strip()}
+
+
+def nm_undef(path: Path) -> set[str]:
+    out = run(["nm", "-Du", str(path)], capture=True)
+    return {l.split()[-1].split("@")[0] for l in out.splitlines() if l.strip()}
+
+
+def extract_readonly_donor_gles(build_dir: Path) -> tuple[Path, Path]:
+    donor_dir = build_dir / "donor_gles"
+    if donor_dir.exists():
+        safe_clean_dir(donor_dir)
+    donor_dir.mkdir(parents=True)
+    v2_out = donor_dir / "libGLESv2_impl.so"
+    v3_out = donor_dir / "libGLESv3_impl.so"
+    run([str(FSCK_EROFS), f"--extract={donor_dir}", "--overwrite", str(VENDOR_EROFS)], capture=True)
+    src_v2 = donor_dir / "lib64/passthrough/libGLESv2_impl.so"
+    src_v3 = donor_dir / "lib64/passthrough/libGLESv3_impl.so"
+    shutil.copy2(src_v2, v2_out)
+    shutil.copy2(src_v3, v3_out)
+    for child in list(donor_dir.iterdir()):
+        if child not in (v2_out, v3_out) and child.is_dir():
+            safe_clean_dir(child)
+        elif child not in (v2_out, v3_out) and child.is_file():
+            child.unlink()
+    h2 = sha256_file(v2_out)
+    h3 = sha256_file(v3_out)
+    assert h2 == EXPECTED_GLESV2_SHA256, f"Unexpected Wave 4.3 libGLESv2_impl.so sha256: {h2}"
+    assert h3 == EXPECTED_GLESV3_SHA256, f"Unexpected Wave 4.3 libGLESv3_impl.so sha256: {h3}"
+    return v2_out, v3_out
+
+
+def prepare_generated_sources(work_dir: Path) -> tuple[Path, Path, Path, Path]:
+    build_dir = work_dir / "build"
+    build_dir.mkdir(parents=True, exist_ok=True)
+
+    donor_v2, donor_v3 = extract_readonly_donor_gles(build_dir)
+    gles_inc = build_dir / "dijun_gles_syms.inc"
+    gles_asm = build_dir / "dijun_gles_dual_entry_aarch64.S"
+    run([
+        "python3", "-B", str(SRC_PKG / "tools/gen_gles_dual_shim.py"),
+        "--glesv2", str(donor_v2),
+        "--glesv3", str(donor_v3),
+        "--mali-so", str(MALI_SO),
+        "--out-inc", str(gles_inc),
+        "--out-asm", str(gles_asm),
+    ])
+
+    tramp_s = build_dir / "dijun_trampoline_pools_aarch64.S"
+    run(["python3", "-B", str(SRC_PKG / "tools/gen_trampoline_pools.py"),
+         "--out", str(tramp_s), "--bionic-slots", "4096", "--host-slots", "1024"])
+
+    musl_syms = sorted(nm_defined(OHOS_MUSL))
+    lines = [
+        "#ifndef DIJUN_OHOS_MUSL_EXPORTS_H",
+        "#define DIJUN_OHOS_MUSL_EXPORTS_H",
+        "#include <stddef.h>",
+        "static const char *const g_ohos_musl_exports[] = {",
+    ]
+    for s in musl_syms:
+        lines.append(f'    "{s}",')
+    lines.extend([
+        "};",
+        f"static const size_t g_ohos_musl_exports_count = {len(musl_syms)}U;",
+        "#endif",
+        "",
+    ])
+    (build_dir / "ohos_musl_exports.h").write_text("\n".join(lines), encoding="utf-8")
+
+    unw_dir = build_dir / "unw_objs"
+    if unw_dir.exists():
+        safe_clean_dir(unw_dir)
+    unw_dir.mkdir(parents=True)
+    run(["llvm-ar", "x", str(NDK_UNWIND_A)], cwd=unw_dir)
+    unw_syms = [
+        "_Unwind_DeleteException", "_Unwind_GetIP", "_Unwind_GetLanguageSpecificData",
+        "_Unwind_GetRegionStart", "_Unwind_RaiseException", "_Unwind_Resume",
+        "_Unwind_SetGR", "_Unwind_SetIP",
+    ]
+    redef = unw_dir / "redef.txt"
+    redef.write_text("\n".join(f"{s} __dijun_raw{s}" for s in unw_syms) + "\n", encoding="utf-8")
+    objs = sorted(unw_dir.glob("*.o"))
+    for o in objs:
+        run(["llvm-objcopy", f"--redefine-syms={redef}", str(o)], cwd=unw_dir)
+    redef_a = build_dir / "libunwind_redef.a"
+    if redef_a.exists():
+        redef_a.unlink()
+    run(["llvm-ar", "rcsD", str(redef_a)] + [str(o) for o in objs], cwd=unw_dir)
+    return tramp_s, gles_asm, donor_v2, donor_v3
+
+
+def build_round(work_dir: Path, round_dir: Path, tramp_s: Path, gles_asm: Path) -> dict[str, Path]:
+    if round_dir.exists():
+        safe_clean_dir(round_dir)
+    round_dir.mkdir(parents=True)
+    obj_dir = round_dir / "obj"
+    obj_dir.mkdir()
+    build_dir = work_dir / "build"
+
+    prefix_maps = [
+        f"-fdebug-prefix-map={round_dir}=/r",
+        f"-ffile-prefix-map={round_dir}=/r",
+        f"-fdebug-prefix-map={work_dir}=/w",
+        f"-ffile-prefix-map={work_dir}=/w",
+        f"-fdebug-prefix-map={SRC_PKG}=.",
+        f"-ffile-prefix-map={SRC_PKG}=.",
+        f"-fdebug-prefix-map={HOME_DIR}=/build",
+        f"-ffile-prefix-map={HOME_DIR}=/build",
+    ]
+
+    # Target 1: libdijun_mali_bionic_shim.so (NDK r30 API 35)
+    shim_so = round_dir / "libdijun_mali_bionic_shim.so"
+    run([
+        NDK_CXX, "-shared", "-fPIC", "-O2", "-std=c++17", "-mbranch-protection=standard",
+        *prefix_maps,
+        "-I", str(SRC_PKG / "include/ndk_std1"),
+        "-I", str(SRC_PKG / "include"),
+        "-nostdlib++",
+        str(SRC_PKG / "src/bridge/dijun_mali_bionic_shim.cpp"),
+        str(OS4_LIBCPP),
+        "-Wl,--whole-archive", str(build_dir / "libunwind_redef.a"), "-Wl,--no-whole-archive",
+        "-Wl,-soname,libdijun_mali_bionic_shim.so", "-Wl,--build-id=none",
+        "-o", str(shim_so),
+    ])
+
+    ohos_cflags = [
+        "--target=aarch64-linux-ohos", "-O2", "-fPIC", "-fno-plt",
+        "-mbranch-protection=standard", "-fno-emulated-tls", "-fno-stack-protector",
+        "-nostdinc",
+        "-isystem", OHOS_ARCH_INC,
+        "-isystem", OHOS_INC,
+        "-isystem", CLANG_INC,
+        "-I", str(SRC_PKG / "include"),
+        "-I", str(build_dir),
+        "-Wall", "-Wextra", "-Werror=implicit-function-declaration",
+        *prefix_maps,
+    ]
+    ohos_ldflags = [
+        "--target=aarch64-linux-ohos", "-fuse-ld=lld", "-nostdlib",
+        "-Wl,--build-id=none", "-Wl,-z,relro", "-Wl,-z,now",
+    ]
+
+    # Target 2: libdijun_mali_hybris.so
+    hybris_srcs = [
+        SRC_PKG / "src/loader/dijun_tcb.c",
+        SRC_PKG / "src/loader/dijun_tlsdesc_aarch64.S",
+        SRC_PKG / "src/loader/dijun_tcb_trampoline_aarch64.S",
+        tramp_s,
+        SRC_PKG / "src/loader/dijun_bionic_loader.c",
+        SRC_PKG / "src/bridge/dijun_bionic_libc_bridge.c",
+        SRC_PKG / "src/bridge/dijun_ohos_wsi_bridge.c",
+        SRC_PKG / "src/bridge/dijun_aimapper_v5.c",
+        SRC_PKG / "src/router/dijun_mali_trace.c",
+        SRC_PKG / "src/router/dijun_gpu_router.c",
+        SRC_PKG / "src/router/dijun_mali_runtime.c",
+        SRC_PKG / "src/router/dijun_gles_dual_router.c",
+    ]
+    hybris_objs = []
+    for s in hybris_srcs:
+        o = obj_dir / (s.stem + ".o")
+        run([OHOS_CLANG, *ohos_cflags, "-c", str(s), "-o", str(o)])
+        hybris_objs.append(str(o))
+
+    hybris_so = round_dir / "libdijun_mali_hybris.so"
+    run([
+        OHOS_CLANG, *ohos_ldflags, "-shared",
+        *hybris_objs, OHOS_LIBC,
+        "-Wl,-soname,libdijun_mali_hybris.so",
+        "-o", str(hybris_so),
+    ])
+
+    def link_ohos_client(src: Path, out_name: str, soname: str | None,
+                         is_exe: bool = False, extra_defs: list[str] | None = None,
+                         extra_srcs: list[Path] | None = None,
+                         link_hybris: bool = True) -> Path:
+        stem_tag = out_name.replace(".", "_")
+        all_srcs = [src] + (list(extra_srcs) if extra_srcs else [])
+        cflags = list(ohos_cflags)
+        if extra_defs:
+            cflags.extend(extra_defs)
+        if is_exe:
+            cflags = [c if c != "-fPIC" else "-fPIE" for c in cflags]
+        objs = []
+        for idx, sp in enumerate(all_srcs):
+            o = obj_dir / f"{stem_tag}_{idx}.o"
+            run([OHOS_CLANG, *cflags, "-c", str(sp), "-o", str(o)])
+            objs.append(str(o))
+        out_p = round_dir / out_name
+        cmd = [OHOS_CLANG, *ohos_ldflags]
+        if is_exe:
+            crt1_o = obj_dir / "dijun_ohos_crt1.o"
+            crt_cflags = [c if c != "-fPIC" else "-fPIE" for c in ohos_cflags]
+            run([OHOS_CLANG, *crt_cflags, "-c", str(SRC_PKG / "src/router/dijun_ohos_crt1.c"), "-o", str(crt1_o)])
+            if link_hybris:
+                cmd.extend(["-pie", str(crt1_o), *objs, str(hybris_so),
+                            OHOS_LIBC, f"-Wl,-rpath,{P3_OHOS_RPATH}", "-o", str(out_p)])
+            else:
+                cmd.extend(["-pie", str(crt1_o), *objs, OHOS_LIBC, "-o", str(out_p)])
+        else:
+            if link_hybris:
+                cmd.extend(["-shared", *objs, str(hybris_so),
+                            OHOS_LIBC, f"-Wl,-soname,{soname}", f"-Wl,-rpath,{P3_OHOS_RPATH}", "-o", str(out_p)])
+            else:
+                cmd.extend(["-shared", *objs,
+                            OHOS_LIBC, f"-Wl,-soname,{soname}", f"-Wl,-rpath,{P3_OHOS_RPATH}", "-o", str(out_p)])
+        run(cmd)
+        return out_p
+
+    egl_so = link_ohos_client(
+        SRC_PKG / "src/router/dijun_egl_dual_impl.c", "libEGL_dijun_dual.so", "libEGL_impl.so",
+        extra_defs=["-DDIJUN_LAZY_HYBRIS_DLOPEN=1"], link_hybris=False,
+    )
+    glesv2_so = link_ohos_client(
+        gles_asm, "libGLESv2_dijun_dual.so", "libGLESv2_impl.so",
+        extra_defs=["-DDIJUN_GLES_VER=2", "-DDIJUN_LAZY_HYBRIS_DLOPEN=1"],
+        extra_srcs=[SRC_PKG / "src/router/dijun_gles_lazy_loader.c"], link_hybris=False,
+    )
+    glesv3_so = link_ohos_client(
+        gles_asm, "libGLESv3_dijun_dual.so", "libGLESv3_impl.so",
+        extra_defs=["-DDIJUN_GLES_VER=3", "-DDIJUN_LAZY_HYBRIS_DLOPEN=1"],
+        extra_srcs=[SRC_PKG / "src/router/dijun_gles_lazy_loader.c"], link_hybris=False,
+    )
+    vk_so = link_ohos_client(
+        SRC_PKG / "src/router/dijun_vk_dual_icd.c", "libvulkan_dijun_dual.so", "libvulkan_panfrost.so",
+        extra_defs=["-DDIJUN_LAZY_HYBRIS_DLOPEN=1"], link_hybris=False,
+    )
+    probe_exe = link_ohos_client(SRC_PKG / "src/router/dijun_mali_dual_probe.c", "dijun_mali_dual_probe", None, is_exe=True)
+    p2c_probe_exe = link_ohos_client(SRC_PKG / "src/router/dijun_mali_p2c_probe.c", "dijun_mali_p2c_probe", None, is_exe=True)
+    p3_probe_exe = link_ohos_client(
+        SRC_PKG / "src/router/dijun_mali_p3_dlopen_probe.c",
+        "dijun_mali_p3_dlopen_probe",
+        None,
+        is_exe=True,
+        link_hybris=False,
+    )
+
+    return {
+        "libdijun_mali_bionic_shim.so": shim_so,
+        "libdijun_mali_hybris.so": hybris_so,
+        "libEGL_dijun_dual.so": egl_so,
+        "libGLESv2_dijun_dual.so": glesv2_so,
+        "libGLESv3_dijun_dual.so": glesv3_so,
+        "libvulkan_dijun_dual.so": vk_so,
+        "dijun_mali_dual_probe": probe_exe,
+        "dijun_mali_p2c_probe": p2c_probe_exe,
+        "dijun_mali_p3_dlopen_probe": p3_probe_exe,
+    }
+
+
+def check_ohos_elf_gates(artifacts: dict[str, Path], donor_v2: Path, donor_v3: Path) -> dict:
+    report = {}
+    ohos_targets = [
+        "libdijun_mali_hybris.so",
+        "libEGL_dijun_dual.so",
+        "libGLESv2_dijun_dual.so",
+        "libGLESv3_dijun_dual.so",
+        "libvulkan_dijun_dual.so",
+        "dijun_mali_dual_probe",
+        "dijun_mali_p2c_probe",
+        "dijun_mali_p3_dlopen_probe",
+    ]
+    rpath_required_targets = {
+        "libEGL_dijun_dual.so",
+        "libGLESv2_dijun_dual.so",
+        "libGLESv3_dijun_dual.so",
+        "libvulkan_dijun_dual.so",
+        "dijun_mali_dual_probe",
+        "dijun_mali_p2c_probe",
+    }
+    no_hybris_needed_targets = {
+        "libEGL_dijun_dual.so",
+        "libGLESv2_dijun_dual.so",
+        "libGLESv3_dijun_dual.so",
+        "libvulkan_dijun_dual.so",
+        "dijun_mali_p3_dlopen_probe",
+    }
+    expected_sonames = {
+        "libdijun_mali_hybris.so": "libdijun_mali_hybris.so",
+        "libEGL_dijun_dual.so": "libEGL_impl.so",
+        "libGLESv2_dijun_dual.so": "libGLESv2_impl.so",
+        "libGLESv3_dijun_dual.so": "libGLESv3_impl.so",
+        "libvulkan_dijun_dual.so": "libvulkan_panfrost.so",
+    }
+    forbidden_needed = {"libc.so.6", "libdl.so.2", "libpthread.so.0", "liblog.so", "libstdc++.so.6", "libgcc_s.so.1"}
+    forbidden_exact = {"__errno", "__sF", "fchmod", "abort"}
+    forbidden_pfx = ("__android", "__sF", "fchmod", "abort")
+    ohos_libc_defs = nm_defined(Path(OHOS_LIBC))
+    hybris_defs = nm_defined(artifacts["libdijun_mali_hybris.so"])
+
+    for nm_k in ohos_targets:
+        p = artifacts[nm_k]
+        notes = run(["readelf", "-n", str(p)], capture=True)
+        has_bti = "BTI" in notes
+        has_pac = "PAC" in notes
+
+        dyn = run(["readelf", "-d", str(p)], capture=True)
+        llvm_dyn = run([LLVM_READELF, "-d", str(p)], capture=True)
+        rels = run(["readelf", "-W", "-r", str(p)], capture=True)
+        pac_plt = dyn.count("AARCH64_PAC_PLT") + rels.count("PAC_PLT")
+        textrel = dyn.count("TEXTREL")
+
+        soname = ""
+        runpath = ""
+        needed = []
+        for l in llvm_dyn.splitlines():
+            m_so = re.search(r"\(SONAME\)\s+Library soname:\s+\[([^\]]+)\]", l)
+            if m_so:
+                soname = m_so.group(1)
+            m_rp = re.search(r"\(RUNPATH\)\s+Library runpath:\s+\[([^\]]+)\]", l)
+            if m_rp:
+                runpath = m_rp.group(1)
+            m = re.search(r"\(NEEDED\)\s+Shared library:\s+\[([^\]]+)\]", l)
+            if m:
+                needed.append(m.group(1))
+        bad_needed = [n for n in needed if n in forbidden_needed]
+
+        if nm_k in rpath_required_targets:
+            rp_entries = runpath.split(":") if runpath else []
+            assert "/data/vendor/dijun/mali_hybris/lib64" in rp_entries, (
+                f"{nm_k}: RUNPATH missing /data/vendor/dijun/mali_hybris/lib64: {runpath!r}"
+            )
+            assert "/vendor/lib64" in rp_entries and "/vendor/lib64/mali_hybris" in rp_entries, (
+                f"{nm_k}: RUNPATH missing /vendor/lib64 entries: {runpath!r}"
+            )
+            assert runpath == P3_OHOS_RPATH, f"{nm_k}: unexpected RUNPATH={runpath!r} != {P3_OHOS_RPATH!r}"
+        elif nm_k == "dijun_mali_p3_dlopen_probe":
+            assert runpath == "", f"{nm_k}: pure dlopen probe must have empty RUNPATH, got {runpath!r}"
+
+        if nm_k in no_hybris_needed_targets:
+            assert "libdijun_mali_hybris.so" not in needed, (
+                f"{nm_k}: MUST NOT carry hard DT_NEEDED libdijun_mali_hybris.so (isolated_gpu gate)! DT_NEEDED={needed}"
+            )
+            assert needed == ["libc.so"], f"{nm_k}: expected zero-hybris DT_NEEDED=['libc.so'], got {needed}"
+
+        if nm_k in expected_sonames:
+            assert soname == expected_sonames[nm_k], (
+                f"{nm_k}: wrong DT_SONAME={soname!r} != {expected_sonames[nm_k]!r}"
+            )
+
+        ph = run(["readelf", "-W", "-l", str(p)], capture=True)
+        rwx = sum(1 for l in ph.splitlines() if "LOAD " in l and " RWE " in l)
+        relro = "GNU_RELRO" in ph and ("BIND_NOW" in dyn or "(NOW)" in dyn)
+
+        dis = run(["llvm-objdump", "-d", str(p)], capture=True)
+        autia1716 = len(re.findall(r"\bautia1716\b", dis))
+
+        defs = nm_defined(p)
+        unds = nm_undef(p)
+        emutls = sum(1 for s in (defs | unds) if "emutls" in s)
+        bad_und = sorted(s for s in unds if s in forbidden_exact or any(s.startswith(px) for px in forbidden_pfx))
+
+        allowed_host_defs = (
+            ohos_libc_defs
+            if (nm_k == "libdijun_mali_hybris.so" or nm_k in no_hybris_needed_targets)
+            else (ohos_libc_defs | hybris_defs)
+        )
+        unres_ohos = sorted(s for s in unds if s not in allowed_host_defs)
+        assert not unres_ohos, f"{nm_k}: unresolved OHOS UND={unres_ohos}"
+        assert has_bti and has_pac, f"{nm_k}: missing BTI/PAC property"
+        assert relro, f"{nm_k}: missing FULL RELRO"
+        assert pac_plt == 0, f"{nm_k}: PAC_PLT={pac_plt}"
+        assert textrel == 0, f"{nm_k}: TEXTREL={textrel}"
+        assert rwx == 0, f"{nm_k}: RWX PT_LOAD={rwx}"
+        assert not bad_needed, f"{nm_k}: forbidden DT_NEEDED={bad_needed}"
+        assert autia1716 == 0, f"{nm_k}: autia1716={autia1716}"
+        assert emutls == 0, f"{nm_k}: emutls={emutls}"
+        assert not bad_und, f"{nm_k}: forbidden UND={bad_und}"
+
+        entry = {
+            "size": p.stat().st_size,
+            "sha256": sha256_file(p),
+            "soname": soname,
+            "runpath": runpath,
+            "bti": has_bti,
+            "pac": has_pac,
+            "full_relro": relro,
+            "pac_plt": pac_plt,
+            "autia1716": autia1716,
+            "emutls": emutls,
+            "rwx": rwx,
+            "textrel": textrel,
+            "needed": needed,
+            "bad_und": bad_und,
+        }
+
+        if nm_k == "libdijun_mali_hybris.so":
+            tramp_lines = [l for l in dis.splitlines() if re.search(r"<dijun_tramp_(bionic|host)_\d+>:", l)]
+            bti_ok = 0
+            all_lines = dis.splitlines()
+            idx_map = {l: idx for idx, l in enumerate(all_lines)}
+            for tl in tramp_lines:
+                idx = idx_map[tl]
+                if idx + 1 < len(all_lines) and "bti\tc" in all_lines[idx + 1]:
+                    bti_ok += 1
+            assert len(tramp_lines) == 5120 and bti_ok == 5120, (
+                f"trampoline BTI gate failed: {bti_ok}/{len(tramp_lines)}"
+            )
+            entry["trampoline_bti_c_slots"] = f"{bti_ok}/{len(tramp_lines)}"
+
+        if nm_k in ("libGLESv2_dijun_dual.so", "libGLESv3_dijun_dual.so"):
+            exp_so = "libGLESv2_impl.so" if "v2" in nm_k else "libGLESv3_impl.so"
+            assert soname == exp_so, f"{nm_k}: wrong DT_SONAME={soname} != {exp_so}"
+            all_lines = dis.splitlines()
+            idx_map = {l: idx for idx, l in enumerate(all_lines)}
+            gl_hdrs = [l for l in all_lines if re.search(r"<gl[A-Za-z0-9_]+>:", l)]
+            gl_bti = sum(1 for hl in gl_hdrs if idx_map[hl] + 1 < len(all_lines) and "bti\tc" in all_lines[idx_map[hl] + 1])
+            assert len(gl_hdrs) == 358 and gl_bti == 358, f"{nm_k}: GLES bti c gate {gl_bti}/{len(gl_hdrs)}"
+            entry["gles_bti_c_entrypoints"] = f"{gl_bti}/{len(gl_hdrs)}"
+
+        report[nm_k] = entry
+
+    shim_p = artifacts["libdijun_mali_bionic_shim.so"]
+    shim_def = nm_defined(shim_p)
+    shim_notes = run(["readelf", "-n", str(shim_p)], capture=True)
+    shim_ph = run(["readelf", "-W", "-l", str(shim_p)], capture=True)
+    shim_dyn = run(["readelf", "-d", str(shim_p)], capture=True)
+    assert "BTI" in shim_notes and "PAC" in shim_notes, "bionic_shim missing BTI/PAC"
+    assert "TEXTREL" not in shim_dyn, "bionic_shim has TEXTREL"
+    assert sum(1 for l in shim_ph.splitlines() if "LOAD " in l and " RWE " in l) == 0, "bionic_shim RWX"
+
+    mali_cpp_und = {s for s in nm_undef(MALI_SO) if ("android" in s or "aidl" in s) and (s.startswith("_ZN") or s.startswith("_ZNK"))}
+    assert mali_cpp_und.issubset(shim_def), f"Missing Mali C++: {sorted(mali_cpp_und - shim_def)}"
+    unw_want = {"_Unwind_DeleteException", "_Unwind_GetIP", "_Unwind_GetLanguageSpecificData",
+                "_Unwind_GetRegionStart", "_Unwind_RaiseException", "_Unwind_Resume", "_Unwind_SetGR", "_Unwind_SetIP"}
+    assert unw_want.issubset(shim_def), f"Missing Unwind: {sorted(unw_want - shim_def)}"
+
+    egl_want = nm_defined(W43_EGL)
+    egl_have = nm_defined(artifacts["libEGL_dijun_dual.so"])
+    assert egl_want.issubset(egl_have), f"Missing EGL exports: {sorted(egl_want - egl_have)}"
+
+    gles2_want = nm_defined(donor_v2)
+    gles2_have = nm_defined(artifacts["libGLESv2_dijun_dual.so"])
+    assert gles2_want == gles2_have and len(gles2_want) == 358
+
+    gles3_want = nm_defined(donor_v3)
+    gles3_have = nm_defined(artifacts["libGLESv3_dijun_dual.so"])
+    assert gles3_want == gles3_have and len(gles3_want) == 358
+
+    vk_want = nm_defined(W43_VK)
+    vk_have = nm_defined(artifacts["libvulkan_dijun_dual.so"])
+    vk_icd_req = {"vk_icdGetInstanceProcAddr", "vk_icdNegotiateLoaderICDInterfaceVersion", "vk_icdGetPhysicalDeviceProcAddr"}
+    assert vk_icd_req.issubset(vk_have) and vk_want.issubset(vk_have)
+
+    report["libdijun_mali_bionic_shim.so"] = {
+        "size": shim_p.stat().st_size,
+        "sha256": sha256_file(shim_p),
+        "bti": True,
+        "pac": True,
+        "textrel": 0,
+        "rwx": 0,
+        "mali_cpp_match": f"{len(mali_cpp_und & shim_def)}/{len(mali_cpp_und)}",
+        "unwind_match": f"{len(unw_want & shim_def)}/{len(unw_want)}",
+    }
+    report["parity_gates"] = {
+        "egl_w43_exports": f"{len(egl_want & egl_have)}/{len(egl_want)}",
+        "glesv2_w43_exports": f"{len(gles2_want & gles2_have)}/{len(gles2_want)}",
+        "glesv3_w43_exports": f"{len(gles3_want & gles3_have)}/{len(gles3_want)}",
+        "vulkan_icd_exports": f"{len(vk_want & vk_have)}/{len(vk_want)}",
+    }
+    return report
+
+
+def run_host_tests(work_dir: Path, out_dir: Path) -> dict:
+    build_dir = work_dir / "build"
+    host_bin = build_dir / "host_tests"
+    if host_bin.exists():
+        safe_clean_dir(host_bin)
+    host_bin.mkdir(parents=True)
+
+    # 1. test_real_mali_elf_closure (ASan+UBSan+LSan)
+    closure_exe = host_bin / "test_real_mali_elf_closure"
+    run([
+        "clang", "-O1", "-g", "-fsanitize=address,undefined", "-fno-omit-frame-pointer",
+        "-I", str(SRC_PKG / "include"), "-I", str(build_dir),
+        str(SRC_PKG / "tests/test_real_mali_elf_closure.c"),
+        str(SRC_PKG / "src/loader/dijun_bionic_loader.c"),
+        str(SRC_PKG / "src/loader/dijun_tcb.c"),
+        str(SRC_PKG / "src/bridge/dijun_bionic_libc_bridge.c"),
+        str(SRC_PKG / "src/bridge/dijun_ohos_wsi_bridge.c"),
+        str(SRC_PKG / "src/bridge/dijun_aimapper_v5.c"),
+        str(SRC_PKG / "src/router/dijun_mali_trace.c"),
+        "-lpthread", "-ldl", "-o", str(closure_exe),
+    ])
+    cl_out = run([
+        str(closure_exe),
+        str(OS4_LIBZ), str(OS4_LIBCPP),
+        str(out_dir / "libdijun_mali_bionic_shim.so"),
+        str(MALI_SO),
+    ], capture=True)
+    assert "TEST_REAL_MALI_ELF_CLOSURE=PASS" in cl_out, cl_out
+
+    # 2. test_hybris_bridge_suite under Normal + ASan+UBSan+LSan + TSan
+    suite_srcs = [
+        str(SRC_PKG / "tests/test_hybris_bridge_suite.c"),
+        str(SRC_PKG / "src/loader/dijun_tcb.c"),
+        str(SRC_PKG / "src/loader/dijun_bionic_loader.c"),
+        str(SRC_PKG / "src/bridge/dijun_bionic_libc_bridge.c"),
+        str(SRC_PKG / "src/bridge/dijun_ohos_wsi_bridge.c"),
+        str(SRC_PKG / "src/bridge/dijun_aimapper_v5.c"),
+        str(SRC_PKG / "src/router/dijun_gpu_router.c"),
+        str(SRC_PKG / "src/router/dijun_mali_runtime.c"),
+        str(SRC_PKG / "src/router/dijun_gles_dual_router.c"),
+        str(SRC_PKG / "src/router/dijun_egl_dual_impl.c"),
+        str(SRC_PKG / "src/router/dijun_vk_dual_icd.c"),
+        str(SRC_PKG / "src/router/dijun_mali_trace.c"),
+    ]
+
+    def build_host_suite(exe_out: Path, san_flag: str | None) -> None:
+        san_args = [san_flag] if san_flag else []
+        sub_objs = []
+        for idx, csrc in enumerate(suite_srcs):
+            co = host_bin / f"{exe_out.name}_{idx}.o"
+            run([
+                "clang", "-O1", "-g", *san_args, "-fno-omit-frame-pointer",
+                "-I", str(SRC_PKG / "include"), "-I", str(build_dir),
+                "-c", csrc, "-o", str(co),
+            ])
+            sub_objs.append(str(co))
+        shim_o = host_bin / f"{exe_out.name}_bionic_shim.o"
+        run([
+            "clang++", "-std=c++17", "-O1", "-g", *san_args, "-fno-omit-frame-pointer",
+            "-I", str(SRC_PKG / "include"), "-I", str(build_dir),
+            "-c", str(SRC_PKG / "src/bridge/dijun_mali_bionic_shim.cpp"), "-o", str(shim_o),
+        ])
+        sub_objs.append(str(shim_o))
+        run([
+            "clang++", "-O1", "-g", *san_args, "-fno-omit-frame-pointer",
+            *sub_objs, "-lpthread", "-ldl", "-o", str(exe_out),
+        ])
+
+    norm_exe = host_bin / "test_hybris_normal"
+    build_host_suite(norm_exe, None)
+    norm_out = run([str(norm_exe)], capture=True)
+    assert "TEST_HYBRIS_BRIDGE_SUITE=PASS" in norm_out, norm_out
+    assert "[OK] test_w48_p1_p3_p4_p6a_regressions" in norm_out, norm_out
+
+    asan_exe = host_bin / "test_hybris_asan"
+    build_host_suite(asan_exe, "-fsanitize=address,undefined")
+    asan_out = run([str(asan_exe)], capture=True)
+    assert "TEST_HYBRIS_BRIDGE_SUITE=PASS" in asan_out, asan_out
+    assert "[OK] test_w48_p1_p3_p4_p6a_regressions" in asan_out, asan_out
+
+    tsan_exe = host_bin / "test_hybris_tsan"
+    build_host_suite(tsan_exe, "-fsanitize=thread")
+    tsan_out = run([str(tsan_exe)], capture=True)
+    assert "TEST_HYBRIS_BRIDGE_SUITE=PASS" in tsan_out, tsan_out
+    assert "[OK] test_w48_p1_p3_p4_p6a_regressions" in tsan_out, tsan_out
+
+    # 3. Stage P3 + W48-P1 isolated_gpu lazy-dlopen passthrough & /vendor/lib64 load test (Normal + ASan + TSan)
+    iso_dir = host_bin / "iso_gpu"
+    iso_dir.mkdir(parents=True, exist_ok=True)
+    mock_egl_c = iso_dir / "mock_panvk_egl.c"
+    mock_egl_c.write_text(
+        '#include <stdint.h>\n'
+        'void *eglGetDisplay(void *nd) { (void)nd; return (void *)(uintptr_t)0x45474C01ULL; }\n'
+        'unsigned int eglInitialize(void *d, int32_t *maj, int32_t *min) {\n'
+        '    if (d != (void *)(uintptr_t)0x45474C01ULL) return 0U;\n'
+        '    if (maj) *maj = 1; if (min) *min = 5; return 1U;\n'
+        '}\n'
+        'const char *eglQueryString(void *d, int32_t nm) {\n'
+        '    (void)d; return (nm == 0x3053) ? "Mesa Project (PanVK Mock)" : "";\n'
+        '}\n'
+        'unsigned int eglTerminate(void *d) { return d == (void *)(uintptr_t)0x45474C01ULL ? 1U : 0U; }\n',
+        encoding="utf-8",
+    )
+    mock_gles_c = iso_dir / "mock_panvk_glesv2.c"
+    mock_gles_c.write_text(
+        'const unsigned char *glGetString(unsigned int nm) {\n'
+        '    return (nm == 0x1F01U) ? (const unsigned char *)"zink Vulkan (PanVK Mock)" : (const unsigned char *)"";\n'
+        '}\n'
+        'void glClear(unsigned int mask) { (void)mask; }\n',
+        encoding="utf-8",
+    )
+    mock_vk_c = iso_dir / "mock_panvk_vk.c"
+    mock_vk_c.write_text(
+        '#include <stdint.h>\n#include <string.h>\n'
+        'static int mock_vk_ci(void) { return 0x50414E56; }\n'
+        'static int mock_vk_pd(void) { return 0x4D433136; }\n'
+        'int32_t vk_icdNegotiateLoaderICDInterfaceVersion(uint32_t *ver) {\n'
+        '    if (ver && *ver > 5U) *ver = 5U; return 0;\n'
+        '}\n'
+        'void *vk_icdGetInstanceProcAddr(void *inst, const char *nm) {\n'
+        '    (void)inst;\n'
+        '    if (nm && strcmp(nm, "vkCreateInstance") == 0) return (void *)mock_vk_ci;\n'
+        '    return (void *)0;\n'
+        '}\n'
+        'void *vk_icdGetPhysicalDeviceProcAddr(void *inst, const char *nm) {\n'
+        '    (void)inst;\n'
+        '    if (nm && strcmp(nm, "vkGetPhysicalDeviceProperties") == 0) return (void *)mock_vk_pd;\n'
+        '    return (void *)0;\n'
+        '}\n',
+        encoding="utf-8",
+    )
+
+    def run_isolated_gpu_variant(tag: str, san_flag: str | None) -> list[str]:
+        vdir = iso_dir / tag
+        sb_dir = vdir / "dev_dijun_gpu_fb"
+        sb_dir.mkdir(parents=True, exist_ok=True)
+        san_args = [san_flag] if san_flag else []
+        run(["clang", "-shared", "-fPIC", "-O1", "-g", *san_args, str(mock_egl_c),
+             "-o", str(sb_dir / "libEGL_panvk_fallback.so")])
+        run(["clang", "-shared", "-fPIC", "-O1", "-g", *san_args, str(mock_gles_c),
+             "-o", str(sb_dir / "libGLESv2_panvk_fallback.so")])
+        run(["clang", "-shared", "-fPIC", "-O1", "-g", *san_args, str(mock_vk_c),
+             "-o", str(sb_dir / "libvulkan_panfrost_fallback.so")])
+        host_hybris = vdir / "host_libdijun_mali_hybris.so"
+        run(["clang", "-shared", "-fPIC", "-O1", "-g", *san_args,
+             "-I", str(SRC_PKG / "include"), "-I", str(build_dir),
+             str(SRC_PKG / "src/loader/dijun_tcb.c"),
+             str(SRC_PKG / "src/loader/dijun_bionic_loader.c"),
+             str(SRC_PKG / "src/bridge/dijun_bionic_libc_bridge.c"),
+             str(SRC_PKG / "src/bridge/dijun_ohos_wsi_bridge.c"),
+             str(SRC_PKG / "src/bridge/dijun_aimapper_v5.c"),
+             str(SRC_PKG / "src/router/dijun_gpu_router.c"),
+             str(SRC_PKG / "src/router/dijun_mali_runtime.c"),
+             str(SRC_PKG / "src/router/dijun_gles_dual_router.c"),
+             str(SRC_PKG / "src/router/dijun_mali_trace.c"),
+             "-ldl", "-lpthread", "-o", str(host_hybris)])
+        host_egl = vdir / "host_libEGL_dijun_dual.so"
+        host_gles = vdir / "host_libGLESv2_dijun_dual.so"
+        host_vk = vdir / "host_libvulkan_dijun_dual.so"
+        run(["clang", "-shared", "-fPIC", "-O1", "-g", *san_args, "-DDIJUN_LAZY_HYBRIS_DLOPEN=1",
+             "-I", str(SRC_PKG / "include"), "-I", str(build_dir),
+             str(SRC_PKG / "src/router/dijun_egl_dual_impl.c"), "-ldl", "-lpthread", "-o", str(host_egl)])
+        run(["clang", "-shared", "-fPIC", "-O1", "-g", *san_args,
+             "-DDIJUN_LAZY_HYBRIS_DLOPEN=1", "-DDIJUN_GLES_LAZY_HOST_EXPORT=1",
+             "-I", str(SRC_PKG / "include"), "-I", str(build_dir),
+             str(SRC_PKG / "src/router/dijun_gles_lazy_loader.c"), "-ldl", "-lpthread", "-o", str(host_gles)])
+        run(["clang", "-shared", "-fPIC", "-O1", "-g", *san_args, "-DDIJUN_LAZY_HYBRIS_DLOPEN=1",
+             "-I", str(SRC_PKG / "include"), "-I", str(build_dir),
+             str(SRC_PKG / "src/router/dijun_vk_dual_icd.c"), "-ldl", "-lpthread", "-o", str(host_vk)])
+        iso_exe = vdir / f"test_p3_isolated_gpu_{tag}"
+        run(["clang", "-O1", "-g", *san_args, "-fno-omit-frame-pointer",
+             str(SRC_PKG / "tests/test_p3_isolated_gpu_passthrough.c"), "-ldl", "-lpthread", "-o", str(iso_exe)])
+        out = run([str(iso_exe), str(host_egl), str(host_gles), str(host_vk), str(sb_dir), str(host_hybris)], capture=True)
+        assert "TEST_P3_ISOLATED_GPU_PASSTHROUGH=PASS" in out, out
+        assert "test_w48_p1_isolated_gpu_vendor_hybris_load" in out, out
+        return out.strip().splitlines()
+
+    iso_norm_out = run_isolated_gpu_variant("normal", None)
+    iso_asan_out = run_isolated_gpu_variant("asan", "-fsanitize=address,undefined")
+    iso_tsan_out = run_isolated_gpu_variant("tsan", "-fsanitize=thread")
+
+    return {
+        "real_mali_elf_closure_asan": cl_out.strip().splitlines(),
+        "hybris_bridge_suite_normal": norm_out.strip().splitlines(),
+        "hybris_bridge_suite_asan": asan_out.strip().splitlines(),
+        "hybris_bridge_suite_tsan": tsan_out.strip().splitlines(),
+        "isolated_gpu_passthrough_normal": iso_norm_out,
+        "isolated_gpu_passthrough_asan": iso_asan_out,
+        "isolated_gpu_passthrough_tsan": iso_tsan_out,
+    }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--work-dir", type=Path, required=True,
+                    help="External build & output directory (keeps open-source tree pure)")
+    args = ap.parse_args()
+
+    work_dir = args.work_dir.resolve()
+    work_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = work_dir / "out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    tramp_s, gles_asm, donor_v2, donor_v3 = prepare_generated_sources(work_dir)
+    r1 = build_round(work_dir, work_dir / "build/r1", tramp_s, gles_asm)
+    r2 = build_round(work_dir, work_dir / "build/r2", tramp_s, gles_asm)
+
+    det_matches = {}
+    for k in r1:
+        h1 = sha256_file(r1[k])
+        h2 = sha256_file(r2[k])
+        assert h1 == h2, f"Non-deterministic build for {k}: R1={h1} R2={h2}"
+        det_matches[k] = h1
+        dst = out_dir / k
+        shutil.copy2(r1[k], dst)
+        if k in ("dijun_mali_dual_probe", "dijun_mali_p2c_probe", "dijun_mali_p3_dlopen_probe"):
+            os.chmod(dst, 0o755)
+        else:
+            os.chmod(dst, 0o644)
+
+    out_map = {k: out_dir / k for k in r1}
+    elf_rep = check_ohos_elf_gates(out_map, donor_v2, donor_v3)
+    test_rep = run_host_tests(work_dir, out_dir)
+
+    summary = {
+        "deterministic_r1_eq_r2": det_matches,
+        "elf_and_parity_gates": elf_rep,
+        "host_tests": test_rep,
+    }
+    (work_dir / "build/gpu_gate_summary.json").write_text(
+        json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    print("ALL_W48_GPU_WSI_GATES=PASS")
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

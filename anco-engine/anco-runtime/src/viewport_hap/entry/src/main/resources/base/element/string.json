@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "卓易应用视口"
+    },
+    {
+      "name": "module_desc",
+      "value": "AnCo Android 17 与 Google Play 零拷贝视口、触控、输入法、剪贴板与音频容器入口"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "与原厂 SceneBoard 无冲突的 Android 应用与 Google Play 视口宿主"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "卓易视口"
+    },
+    {
+      "name": "internet_reason",
+      "value": "用于本机容器状态探活与网络诊断"
+    }
+  ]
+}

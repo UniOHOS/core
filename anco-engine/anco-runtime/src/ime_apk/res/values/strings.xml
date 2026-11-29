@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ime_name">Dijun AnCo Bridge IME</string>
+    <string name="subtype_zh_cn">Chinese (HarmonyOS Bridge)</string>
+    <string name="subtype_en_us">English (HarmonyOS Bridge)</string>
+    <string name="share_to_harmonyos">Share to HarmonyOS</string>
+</resources>

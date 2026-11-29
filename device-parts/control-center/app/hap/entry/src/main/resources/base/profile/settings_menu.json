@@ -1,0 +1,16 @@
+{
+  "menus": [
+    {
+      "key": "dijun_xring_advanced_settings",
+      "menuType": "EntryMenu",
+      "showCondition": "true",
+      "titleResource": "EntryAbility_label",
+      "iconResource": "app_icon",
+      "summaryResource": "EntryAbility_summary",
+      "stateDbKey": "",
+      "stateDefault": "",
+      "switchDbKey": "",
+      "switchDefault": ""
+    }
+  ]
+}

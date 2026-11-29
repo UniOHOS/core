@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "玄戒硬件与高级设置"
+    },
+    {
+      "name": "module_desc",
+      "value": "系统设置内嵌玄戒硬件控制中心与一键安装包分发器"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "玄戒硬件与高级设置主页面"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "玄戒硬件与高级设置"
+    },
+    {
+      "name": "EntryAbility_summary",
+      "value": "性能温控、满血快充、触感工坊、隐私纯净与系统恢复"
+    },
+    {
+      "name": "PkgInstall_desc",
+      "value": "原生文件管理与浏览器点击安装包一键智能直装"
+    },
+    {
+      "name": "PkgInstall_label",
+      "value": "应用安装器"
+    },
+    {
+      "name": "SettingsExt_desc",
+      "value": "系统设置菜单嵌入式扩展入口"
+    },
+    {
+      "name": "QuickTile_desc",
+      "value": "控制中心快捷开关面板"
+    },
+    {
+      "name": "QuickTile_label",
+      "value": "玄戒快控"
+    },
+    {
+      "name": "perm_settings_reason",
+      "value": "用于在系统设置列表中挂载玄戒硬件与高级设置菜单项"
+    }
+  ]
+}

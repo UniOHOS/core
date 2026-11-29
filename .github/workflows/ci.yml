@@ -1,0 +1,35 @@
+name: UniOHOS/core Hygiene, Syntax & Native Bootanim Self-Test
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run Hygiene & DCO Gate
+        run: python3 scripts/check_hygiene.py
+      - name: Compile-check Python generators & POSIX shell scripts
+        run: |
+          python3 -c '
+          import os, py_compile, subprocess
+          for dp, dn, fn in os.walk("."):
+              dn[:] = [d for d in dn if d != ".git"]
+              for f in fn:
+                  p = os.path.join(dp, f)
+                  if f.endswith(".py"):
+                      py_compile.compile(p, doraise=True)
+                  elif f.endswith(".sh"):
+                      subprocess.check_call(["bash", "-n", p])
+          print("CORE_SCRIPT_SYNTAX_OK")
+          '
+      - name: Build & Self-Test Native 120Hz Bootanimation (Host CPU)
+        run: make -C device-parts/bootanimation/native-player CC=gcc test-cpu

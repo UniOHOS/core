@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #ifndef DIJUN_SHA256_P256_H
 #define DIJUN_SHA256_P256_H
 

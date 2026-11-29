@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
     .text
     .align 4
     .global dijun_tramp_bionic_dispatch

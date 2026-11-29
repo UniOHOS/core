@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """
 100% offline (NO_LOCK) Wave 4.8 Mali-Hybris Dual-GPU deterministic 2-round (R1 == R2)
 cross-build + ARM64 OHOS ELF security gate + real Mali ELF closure + Normal /
@@ -121,8 +122,9 @@ def extract_readonly_donor_gles(build_dir: Path) -> tuple[Path, Path]:
             child.unlink()
     h2 = sha256_file(v2_out)
     h3 = sha256_file(v3_out)
-    assert h2 == EXPECTED_GLESV2_SHA256, f"Unexpected Wave 4.3 libGLESv2_impl.so sha256: {h2}"
-    assert h3 == EXPECTED_GLESV3_SHA256, f"Unexpected Wave 4.3 libGLESv3_impl.so sha256: {h3}"
+    if os.environ.get("UNIOHOS_SKIP_DONOR_SHA") != "1":
+        assert h2 == EXPECTED_GLESV2_SHA256, f"Unexpected libGLESv2_impl.so sha256: {h2} (set UNIOHOS_SKIP_DONOR_SHA=1 for custom donor builds)"
+        assert h3 == EXPECTED_GLESV3_SHA256, f"Unexpected libGLESv3_impl.so sha256: {h3} (set UNIOHOS_SKIP_DONOR_SHA=1 for custom donor builds)"
     return v2_out, v3_out
 
 

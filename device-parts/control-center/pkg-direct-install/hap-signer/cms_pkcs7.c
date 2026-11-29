@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #include "cms_pkcs7.h"
 
 #include <stdlib.h>

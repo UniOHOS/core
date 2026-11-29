@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #ifndef DIJUN_BIONIC_ABI_H
 #define DIJUN_BIONIC_ABI_H
 

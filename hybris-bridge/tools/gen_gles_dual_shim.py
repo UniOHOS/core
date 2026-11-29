@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """
 Deterministic generator for OpenHarmony GLESv2 / GLESv3 dual-engine shims.
 Audits real Wave 4.3 libGLESv2_impl.so & libGLESv3_impl.so symbol tables and

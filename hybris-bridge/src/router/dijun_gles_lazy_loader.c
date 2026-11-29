@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #define _GNU_SOURCE
 /*
  * dijun_gles_lazy_loader.c - Self-contained isolated_gpu-safe GLESv2/v3 dual dispatcher.

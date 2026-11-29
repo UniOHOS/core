@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #define _GNU_SOURCE
 #include "dijun_gpu_router.h"
 #include "dijun_mali_trace.h"

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #define _GNU_SOURCE
 #include "dijun_bionic_abi.h"
 #include "dijun_bionic_loader.h"

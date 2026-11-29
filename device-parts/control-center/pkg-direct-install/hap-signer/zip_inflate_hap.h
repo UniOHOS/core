@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #ifndef DIJUN_ZIP_INFLATE_HAP_H
 #define DIJUN_ZIP_INFLATE_HAP_H
 

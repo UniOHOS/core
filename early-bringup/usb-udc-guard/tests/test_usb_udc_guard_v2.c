@@ -17,7 +17,7 @@
  *        100 steady-state healthy polls with STRICTLY ZERO /proc directory scans
  */
 #define DIJUN_USB_GUARD_UNIT_TEST 1
-#include "../src/usb_guard/dijun_usb_udc_guard.c"
+#include "../src/dijun_usb_udc_guard.c"
 
 #include <pthread.h>
 #include <sys/wait.h>

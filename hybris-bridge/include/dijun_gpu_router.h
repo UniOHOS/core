@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #ifndef DIJUN_GPU_ROUTER_H
 #define DIJUN_GPU_ROUTER_H
 

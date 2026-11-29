@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """
 Deterministic generator for static read-only AArch64 trampoline slot pools.
 Zero runtime JIT / execmem; every slot begins with `bti c` and passes through

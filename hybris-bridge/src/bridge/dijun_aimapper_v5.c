@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #include "dijun_bionic_abi.h"
 #include "dijun_host_shim_abi.h"
 #include "dijun_mali_trace.h"

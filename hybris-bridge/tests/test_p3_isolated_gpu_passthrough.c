@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #define _GNU_SOURCE
 /*
  * test_p3_isolated_gpu_passthrough.c - Host Normal + ASan/UBSan/LSan + TSan suite

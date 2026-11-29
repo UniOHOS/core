@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #ifndef DIJUN_CODESIGN_BLOCK_H
 #define DIJUN_CODESIGN_BLOCK_H
 

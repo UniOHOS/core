@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #define _GNU_SOURCE
 /*
  * dijun_mali_p3_dlopen_probe.c - Stage P3 Pure Zero-LD_LIBRARY_PATH dlopen Probe

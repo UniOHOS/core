@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #ifndef DIJUN_PROFILE_GEN_H
 #define DIJUN_PROFILE_GEN_H
 

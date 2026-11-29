@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #ifndef DIJUN_HOST_SHIM_ABI_H
 #define DIJUN_HOST_SHIM_ABI_H
 

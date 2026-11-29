@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #include "zip_inflate_hap.h"
 #include "sha256_p256.h"
 

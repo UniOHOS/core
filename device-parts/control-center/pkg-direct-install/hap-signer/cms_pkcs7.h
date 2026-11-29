@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: Apache-2.0 */
 #ifndef DIJUN_CMS_PKCS7_H
 #define DIJUN_CMS_PKCS7_H
 

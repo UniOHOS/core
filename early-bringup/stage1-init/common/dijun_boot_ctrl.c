@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * dijun_boot_ctrl.c - Clean-room 64-byte one-shot Boot Control Block ('DJBC')
+ * dijun_boot_ctrl.c - Independent 64-byte one-shot Boot Control Block ('DJBC')
  */
 #define _GNU_SOURCE
 #include "dijun_boot_ctrl.h"

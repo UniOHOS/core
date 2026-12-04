@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# Reversible hotbind deployment script for Wave 4.8 Mali-Hybris Dual-Engine GPU
+# Reversible hotbind deployment script for Mali-Hybris Dual-Engine GPU
 # Strictly compatible with toybox/mksh/POSIX sh (no BRE pipe escape in grep, no bashisms, no recursive-force-remove).
 # Safety: keeps Screen off (BRI=0) before/after operations; never writes to ro EROFS /vendor or super.
 set -eu

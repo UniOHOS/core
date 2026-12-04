@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0
  * test_usb_udc_guard_v2.c - Comprehensive Unit, State-Machine & Concurrency Tests
- * for dijun_usb_udc_guard v3 (Wave 4.4 + Wave 4.8 W48-P5).
+ * for dijun_usb_udc_guard v3 (+ W48-P5).
  *
  * Covers:
  *   T01: Live acm.usb0+ffs.dijunhdc dwc3 absent NOOP & 0ms instant reappear rebind
@@ -624,7 +624,7 @@ static void *tsan_worker_fn(void *arg)
 int main(void)
 {
     uint32_t fds0 = count_fds();
-    printf("=== Running Wave 4.8 dijun_usb_udc_guard v3 Full State-Machine & TSan Suite ===\n");
+    printf("=== Running dijun_usb_udc_guard v3 Full State-Machine & TSan Suite ===\n");
     CHECK_T(test_dwc3_disappear_noop_and_instant_reappear(true) == 0, "live acm.usb0+ffs.dijunhdc");
     printf("  [PASS] UDC_V3_T01_LIVE_SYMLINKS_DWC3_ABSENT_NOOP_INSTANT_REBIND\n");
     CHECK_T(test_dwc3_disappear_noop_and_instant_reappear(false) == 0, "legacy f1+f2");

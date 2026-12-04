@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * anco_vp_uinput_core.c - Post-Wave 4.8 Zero-Copy 4-Slot Mali DMA-BUF + Fence
+ * anco_vp_uinput_core.c - Zero-Copy 4-Slot Mali DMA-BUF + Fence
  * Viewport Engine ('DJMD' modifier validation) + 240Hz Touch -> /dev/uinput +
  * Seamless Native Fusion Hub:
  *   - Structured NOTIFY_V2 social banner + NOTIFY_CANCEL read-sync + <5ms thaw click;
@@ -617,7 +617,7 @@ int anco_vp_emit_uinput_frame(anco_viewport_engine_t *vp, int uinput_fd,
 
     pthread_mutex_lock(&vp->lock);
     /*
-     * Wave 4.9B COMP-BUG-06: Lossless landscape-to-portrait uinput coordinate inverse mapping.
+     * COMP-BUG-06: Lossless landscape-to-portrait uinput coordinate inverse mapping.
      * uinput touch device is registered at physical portrait [0..1439] x [0..3199]; Android
      * InputReader rotates raw uinput points into active display orientation:
      *   ROT_0   (0): lx = ux,        ly = uy
@@ -889,7 +889,7 @@ int w48_cam_recv_borrow_pkt(int sock_fd, anco_cam_borrow_msg_t *out_msg, int *ou
 
 #ifndef __ANDROID__
 
-/* ---------------- Post-Wave 4.8 Host Seamless Fusion Hub ---------------- */
+/* ---------------- Host Seamless Fusion Hub ---------------- */
 
 static bool is_safe_pkg_token(const char *s) {
     if (!s || !s[0]) return false;

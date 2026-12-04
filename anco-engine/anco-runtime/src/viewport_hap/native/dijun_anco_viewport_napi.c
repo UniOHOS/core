@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * dijun_anco_viewport_napi.c - Post-Wave 4.8 Zero-Copy 56B BufferHandle ('DJMD')
+ * dijun_anco_viewport_napi.c - Zero-Copy 56B BufferHandle ('DJMD')
  * + 8.26ms Hardware VSync Phase + Native Banner Notification & Zero-Copy Share
  * N-API Bridge for DijunAncoViewport.hap (libdijun_anco_view.so).
  *

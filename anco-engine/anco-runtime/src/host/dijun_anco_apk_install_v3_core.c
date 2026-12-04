@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * dijun_anco_apk_install_v2.c - Wave 4.1 R5 Whitelist-Free Android 64-bit APK
+ * dijun_anco_apk_install_v2.c - Whitelist-Free Android 64-bit APK
  * Installer & First-Class `SceneBoard` Desktop Shortcut Synchronizer (v2.0).
  *
  * Major v2 Upgrades over S7-B1 v1:
@@ -12,7 +12,7 @@
  *      `<foreground>`/`<background>` drawable ID resolution) + deterministic 192x192
  *      high-DPI squircle PNG generator fallback (never fails even on WebP-only APKs!);
  *   4. Dual RDB WAL-safe SQL (`bundle_framework_broker.db` + BOTH `bundleResource.db`
- *      and `bundleResource_slave.db` per Wave 3.6 S2-R4 contract) + dual `SA 66816`
+ *      and `bundleResource_slave.db` per S2-R4 contract) + dual `SA 66816`
  *      Parcels (`code=17 SyncAncoNewData` & `code=18 SyncAncoAbilityInfo`);
  *   5. Full CLI compatibility (`--out-dir` & `--stage-dir`, `--store-handoff-json`
  *      for seamless `DijunSideloadStore` `codeProtect` routing, and `--uninstall`);
@@ -1704,7 +1704,7 @@ static bool build_sql_file_v2(const ApkAuditV2 *au, const char *json_str, const 
         !buf_append_sql_escaped(out, json_str) ||
         !buf_append_str(out, "');\nCOMMIT;\n\n")) return false;
 
-    /* [DB2] Covers BOTH bundleResource.db and bundleResource_slave.db (Wave 3.6 S2-R4 + Wave 4.3):
+    /* [DB2] Covers BOTH bundleResource.db and bundleResource_slave.db (S2-R4 + baseline):
      *   - ICON MUST carry the `data:image/png;base64,` URI prefix (SceneBoard contract)
      *   - FOREGROUND stores raw PNG bytes BLOB (`X'...'`) for native adaptive-icon compositor */
     if (!buf_append_str(out, "-- [DB2] /data/service/el1/public/bms/bundle_resources/bundleResource.db (+ slave)\n") ||
@@ -1795,7 +1795,7 @@ static bool build_uninstall_sql(const char *bundle_name, Buf *out) {
 
 static bool build_device_cmds_sh_v2(const ApkAuditV2 *au, Buf *out) {
     char tbuf[32];
-    if (!buf_append_str(out, "#!/bin/sh\n# Auto-generated Toybox POSIX sh installer (Wave 4.3 v3)\nset -eu\n\n") ||
+    if (!buf_append_str(out, "#!/bin/sh\n# Auto-generated Toybox POSIX sh installer (v3)\nset -eu\n\n") ||
         !buf_append_str(out, "APK_LOCAL=\"${1:-/data/local/tmp/target.apk}\"\n") ||
         !buf_append_str(out, "STAGE_DIR=\"${2:-.}\"\n") ||
         !buf_append_str(out, "BUNDLE=\"") || !buf_append_str(out, au->manifest.package_name) || !buf_append_str(out, "\"\n") ||

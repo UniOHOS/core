@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Post-Wave 4.8 Topic 3 Android 17 Container 64KB Large-Folio (PTE_CONT) EROFS Rules
+# Android 17 Container 64KB Large-Folio (PTE_CONT) EROFS Rules
 # Paired with CONFIG_EROFS_FS_BACKED_BY_FILE=y + CONFIG_FUSE_PASSTHROUGH=y
 # Strictly Android-only (Pool 4 suspended: zero Linux desktop/translator entries)
 0 ^/?(.*/)?(linker64|libc\.so|libc\+\+\.so|libm\.so|libdl\.so|libselinux\.so)$

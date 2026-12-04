@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * dijun_anco_viewport_bridge.c - Post-Wave 4.8 OHOS musl PIE Seamless Viewport,
+ * dijun_anco_viewport_bridge.c - OHOS musl PIE Seamless Viewport,
  * 8.26ms Hardware VSync Phase Publisher, Notification/Share Hub, & Camera Borrow
  * Server:
  *   1. 4-Slot Mali DMA-BUF + acquire_fence zero-copy server (/data/virt_service/ipc_run/viewport.sock)

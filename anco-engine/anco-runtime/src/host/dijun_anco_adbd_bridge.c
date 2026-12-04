@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * dijun_anco_adbd_bridge.c - Wave 4.6 Host OHOS musl PIE Multiplexed Network Bridge:
+ * dijun_anco_adbd_bridge.c - Host OHOS musl PIE Multiplexed Network Bridge:
  *   1. Epoll Transparent ADB Bridge (127.0.0.1:5556 -> 172.31.240.2:5557, usb_ffs_opened == 0)
  *   2. Epoll Concurrent UDP DNS Forwarder (172.31.240.1:5353 -> 223.5.5.5:53, 128 inflight)
  *   3. Epoll Concurrent HTTP CONNECT WAN Proxy (172.31.240.1:10808, 128 concurrent streams,

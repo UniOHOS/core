@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * dijun_boot_ctrl.h - Clean-room 64-byte one-shot Boot Control Block ('DJBC')
+ * dijun_boot_ctrl.h - Independent 64-byte one-shot Boot Control Block ('DJBC')
  * stored at misc partition offset 0x1000 (strictly disjoint from BCB 0x0000..0x07FF
  * and Xiaomi A/B slot control 'BCAB' at 0x0800..0x0FFF).
  */

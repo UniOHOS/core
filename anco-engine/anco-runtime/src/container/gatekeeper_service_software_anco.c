@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * gatekeeper_service_software_anco.c - Wave 4.6 HB-1 Compliant Pure Software
+ * gatekeeper_service_software_anco.c - HB-1 Compliant Pure Software
  * Gatekeeper V1 AIDL HAL Service for OS4 Container
  * (/vendor/bin/hw/android.hardware.gatekeeper-service.software).
  *

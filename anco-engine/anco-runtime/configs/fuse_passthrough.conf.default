@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Post-Wave 4.8 Topic 3 Android 17 Container FUSE_PASSTHROUGH + BACKED_BY_FILE Default Config
+# Android 17 Container FUSE_PASSTHROUGH + BACKED_BY_FILE Default Config
 # Aligned 100% with postw48-kernel-opt4-v3/companions/patches/anco_fuse_passthrough.patch
 # and postw48-fs-v2/configs/dijun_ext_fuse_passthrough.conf
 persist.sys.fuse.passthrough.enable=true

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * hwcomposer_dijun_anco.c - Post-Wave 4.8 Container Android 17 (OS4.0.5.0)
+ * hwcomposer_dijun_anco.c - Container Android 17 (OS4.0.5.0)
  * True AIDL Hardware Composer V3 Service (/vendor/bin/hw/hwcomposer.dijun_anco):
  *   - Phase-locked to host OHOS RenderService/DPU real 8.26ms (8,264,463ns)
  *     hardware VSync via /data/virt_service/vsync_phase.shm (zero beat-frequency judder!);

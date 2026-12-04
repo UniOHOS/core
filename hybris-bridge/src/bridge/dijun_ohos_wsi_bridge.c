@@ -325,7 +325,7 @@ const dijun_ohos_surface_ops_t *dijun_ohos_wsi_get_ops(void) {
     return &g_ops;
 }
 
-/* Format / Usage converters (preserving Wave 4.3 native RGBA8888 rules + W49B full format set) */
+/* Format / Usage converters (preserving native RGBA8888 rules + W49B full format set) */
 static int32_t normalize_legacy_ohos_fmt(int32_t ohos_fmt) {
     if (ohos_fmt == 1) return DIJUN_OHOS_FMT_RGBA_8888;
     if (ohos_fmt == 2) return DIJUN_OHOS_FMT_RGBX_8888;
@@ -1257,7 +1257,7 @@ bionic_ANativeWindow_t *dijun_ohos_wrap_window(void *ohnw) {
     if (g_ops.nw_ref) {
         g_ops.nw_ref(ohnw);
     }
-    /* Apply Wave 4.3 safe 0x0 -> 1x1 buffer geometry clamp */
+    /* Apply safe 0x0 -> 1x1 buffer geometry clamp */
     if (g_ops.nw_handle_opt) {
         int32_t fmt = 0, w = 0, h = 0;
         if (g_ops.nw_handle_opt(ohnw, DIJUN_OHOS_GET_FORMAT, &fmt) == 0 && fmt >= 0) {

@@ -3184,7 +3184,7 @@ static void test_w47_rgb_afbc_plane_sizes_and_sample_inc(void) {
     printf("[OK] test_w47_rgb_afbc_plane_sizes_and_sample_inc (RGB AFBC sampleInc=0 size=alloc_size; LINEAR sampleInc=32)\n");
 }
 
-/* Wave 4.7-HF1: Regression tests for vkCreateSamplerYcbcrConversion(KHR) pNext translation (PROT_READ safe),
+/* baseline-HF1: Regression tests for vkCreateSamplerYcbcrConversion(KHR) pNext translation (PROT_READ safe),
  * 72B VkNativeBufferFormatPropertiesOHOS full writeback, and PhysicalDeviceProperties2 / ImageFormatProperties2 */
 typedef struct ycbcr_ext_fmt_test {
     int32_t     sType;
@@ -4126,7 +4126,7 @@ static void test_w47_img0156_afbc_compression_enum_and_planes(void) {
 }
 
 /* =========================================================================
- * Wave 4.8 Regression Suite: W48-P1 / W48-P3 / W48-P4 / W48-P6a
+ * Regression Suite: W48-P1 / W48-P3 / W48-P4 / W48-P6a
  * ========================================================================= */
 #include <dirent.h>
 #include <fcntl.h>

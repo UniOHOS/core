@@ -885,7 +885,7 @@ static int step3_to_5_assemble_rootfs(const struct dijun_init_opts *opts, const 
         }
     }
 
-    /* Wave 4.6 External NPU Runtime EROFS (/data/dijun-ext/npu_runtime.erofs -> /mnt/vendor/npu_runtime,
+    /* External NPU Runtime EROFS (/data/dijun-ext/npu_runtime.erofs -> /mnt/vendor/npu_runtime,
      * 0 B in super; inside [vendor] permitted.paths AND joined into /vendor + /odm read-only overlayfs) */
     const char *npu_img = opts->npu_erofs;
     if (npu_img && !file_readable(npu_img)) {
@@ -908,7 +908,7 @@ static int step3_to_5_assemble_rootfs(const struct dijun_init_opts *opts, const 
         }
     }
 
-    /* Post-Wave 4.8 External UWB Firmware EROFS (/data/dijun-ext/uwb_fw.erofs -> /mnt/vendor/uwb_fw,
+    /* External UWB Firmware EROFS (/data/dijun-ext/uwb_fw.erofs -> /mnt/vendor/uwb_fw,
      * 0 B in super; joined into /odm read-only overlayfs so /odm/firmware/uwb/libsr200t_fw.so and
      * /odm/etc/libuwb-{nxp,uci}.conf are natively visible inside Sidecar at cold boot) */
     const char *uwb_img = opts->uwb_erofs;
@@ -932,7 +932,7 @@ static int step3_to_5_assemble_rootfs(const struct dijun_init_opts *opts, const 
         }
     }
 
-    /* Wave 3 compatibility shim for missing fstab.O1_asic, /vendor/etc/mdota, /vendor/etc/md, /vendor/firmware */
+    /* compatibility shim for missing fstab.O1_asic, /vendor/etc/mdota, /vendor/etc/md, /vendor/firmware */
     bool w3_vendor_shim = false;
     bool w3_odm_shim = false;
     if (!file_readable("/tmp/.sidecar_core/vendor/etc/fstab.O1_asic")) {
@@ -1212,7 +1212,7 @@ static int step3_to_5_assemble_rootfs(const struct dijun_init_opts *opts, const 
         (void)chown(sub, dv_specs[i].uid, dv_specs[i].gid);
         (void)chmod(sub, dv_specs[i].mode);
     }
-    /* Normalize pre-existing Wave 2 files in thinmd/md_rfs/mse so uid=1000/1001 daemons have RW access */
+    /* Normalize pre-existing files in thinmd/md_rfs/mse so uid=1000/1001 daemons have RW access */
     static const struct { const char *rel; uid_t uid; gid_t gid; } fix_dirs[] = {
         { "thinmd",     1000, 1000 },
         { "md_rfs",     1000, 1000 },
@@ -2780,7 +2780,7 @@ static void launch_stage_workloads(const struct dijun_init_opts *opts, bool *w3_
             };
             (void)spawn_sidecar_daemon(&uwbsp);
         }
-        /* Post-Wave 4.8 Tier 2 NLP Assist Bridge (read-only container Xiaomi NLP -> 4096 cache) */
+        /* Tier 2 NLP Assist Bridge (read-only container Xiaomi NLP -> 4096 cache) */
         if (access("/vendor/bin/dijun_nlp_assist_bridge", X_OK) == 0) {
             char *const nlpa_argv[] = { "/vendor/bin/dijun_nlp_assist_bridge", NULL };
             struct daemon_spec nlpasp = {

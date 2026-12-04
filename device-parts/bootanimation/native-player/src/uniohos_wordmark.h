@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * uniohos_wordmark.h - Clean-room SDF glyph atlas loader & built-in geometric fallback.
+ * uniohos_wordmark.h - Independent SDF glyph atlas loader & built-in geometric fallback.
  *
  * File format UOSF v1 (little-endian, zero external font binaries in Git):
  *   Header (24 bytes):
@@ -54,7 +54,7 @@ typedef struct {
  * returns 0 on success, -1 on failure (caller can invoke builtin fallback). */
 int uniohos_wordmark_load_file(const char *path, uniohos_wordmark_atlas_t *out);
 
-/* Synthesizes a 100% clean-room procedural geometric "UniOHOS" SDF atlas in RAM
+/* Synthesizes a 100% independent procedural geometric "UniOHOS" SDF atlas in RAM
  * (zero proprietary font data, zero filesystem dependency). Returns 0 on success. */
 int uniohos_wordmark_synth_builtin(uniohos_wordmark_atlas_t *out);
 

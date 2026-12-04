@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * audio_primary_anco.c - Post-Wave 4.8 Container Android Bionic ARM64 Full-Duplex
+ * audio_primary_anco.c - Container Android Bionic ARM64 Full-Duplex
  * Primary Audio HAL (/vendor/lib64/hw/audio.primary.anco.so):
  *   - Playback SPSC 48kHz stereo S16_LE PCM (240 frames = 5ms);
  *   - On-demand Microphone Capture SPSC: sends W48_AUDIO_CMD_MIC_START ONLY when

@@ -2,25 +2,15 @@
 
 # UniOHOS/core
 
-**Core Runtime Framework, `TPIDR_EL0` Hybris GPU Bridge, Bionic Sidecar, `AnCo` Container Engine & System Components**
+**Core OpenHarmony Runtime Framework, `TPIDR_EL0` Hybris GPU Bridge, Bionic Sidecar, `AnCo` Container Engine & System Components**
 
-> **Early Development & Compliance Sanitization Notice**
->
-> UniOHOS is currently under **active early development**. Documentation, interfaces, and repository layouts may undergo major breaking changes and are **not yet considered stable**; please understand the risks before testing or relying on any component.
->
-> For open-source license, trademark, and compliance reasons, parts of the code, configurations, and paths in these public repositories have been **sanitized, parameterized, or omitted**, and no proprietary firmware or non-public workarounds are included. Developers building on their own hardware will need to review the source and locally configure, revise, or supplement relevant sections to use them properly. Developers and device porters are warmly welcome to join via Issues, Discussions, and Pull Requests to improve the ecosystem together.
-
-> **Legal & Trademark Notice**
->
-> **UniOHOS** is an independent, non-profit open-source community dedicated to OpenHarmony ecosystem porting and multi-platform hardware adaptation.
-> 1. **Non-Affiliation**: UniOHOS is **NOT** affiliated with, endorsed by, sponsored by, or authorized by Huawei Technologies Co., Ltd., the OpenAtom Foundation, Xiaomi Corporation, Qualcomm Incorporated, MediaTek Inc., Arm Limited, or any device manufacturer. Product and technology names such as `OpenHarmony`, `HarmonyOS`, `Xiaomi`, `HyperOS`, `XRING`, `Snapdragon`, `Dimensity`, and `Arm` are trademarks of their respective owners and are referenced strictly under **Nominative Fair Use** to describe hardware compatibility and interface specifications.
-> 2. **Zero Proprietary Binary Hosting**: UniOHOS and UniOHOS-Devices Git repositories host **ONLY** original open-source source code, build recipes, and documentation. **Zero bytes** of proprietary system images, closed-source shared libraries, closed-source kernel modules, trusted applications, proprietary firmware, or commercial packages are stored, hosted, or redistributed.
+> **Early Development & Compliance**: UniOHOS is under active development and interfaces may change. Public repositories contain source code, recipes, and documentation only (no proprietary firmware or prebuilt commercial images); see [`LEGAL.md`](https://github.com/UniOHOS/.github/blob/main/LEGAL.md) for full compliance and non-affiliation terms.
 
 ---
 
-## Five Core Subsystems
+## Core Subsystems
 
-Maintaining these five tightly coupled runtime subsystems in one `Apache-2.0` repository keeps IPC wire protocols and system interfaces synchronized atomically:
+Maintaining these five runtime subsystems in one `Apache-2.0` repository keeps shared IPC protocols and core system interfaces synchronized:
 
 | Directory | Role |
 | :--- | :--- |
@@ -28,30 +18,32 @@ Maintaining these five tightly coupled runtime subsystems in one `Apache-2.0` re
 | [`sidecar-runtime/`](sidecar-runtime/) | Isolated Android Bionic mount/linker namespace launcher, critical partition `ro,norecovery` mount guard, shared property arena, and typed IPC protocol headers (SoC-specific audio/DSP bridges reside in `UniOHOS-Devices/*-bsp`). |
 | [`hybris-bridge/`](hybris-bridge/) | ARM64 static `bti c` `TPIDR_EL0` dual-TLS zero-copy GPU trampoline pools (`.data.rel.ro`, zero `TEXTREL`), Musl<->Bionic ABI shim, WSI bridge, and automatic Mesa `PanVK`/`Turnip` fallback router. |
 | [`anco-engine/`](anco-engine/) | `AnCo` container runtime (`anco-runtime`): `XComponent` viewport composition, `FUSE_PASSTHROUGH` storage, `cgroup.freeze` standby suspension, and audio/camera/IME/APK bridge daemons. |
-| [`device-parts/`](device-parts/) | Zero-launcher-icon Settings hardware control extension (`control-center` driven by per-device `capabilities.json` + standalone `hap-signer`), DRM dumb-FB touch `recovery-updater` & `fastbootd`, and native 120Hz GLES3 real-time SDF shader [`bootanimation/`](device-parts/bootanimation/). |
+| [`device-parts/`](device-parts/) | Settings hardware control extension (`control-center` driven by per-device `capabilities.json` + standalone `hap-signer`) and native 120Hz GLES3 real-time SDF shader [`bootanimation/`](device-parts/bootanimation/). Graphical recovery and `fastbootd` live in [`UniOHOS/recovery`](https://github.com/UniOHOS/recovery). |
 
 ---
 
-## `v0.1.0` Validation Scope & Cross-Device Portability Status
+## Validation Scope & Portability Status
 
-`UniOHOS/core` is structured around cross-platform runtime boundaries, and **`v0.1.0` has so far been hardware-tested only on Xiaomi 15S Pro (`dijun` / Xiaomi `XRING O1`)**:
+`UniOHOS/core` is organized around cross-platform runtime boundaries, and current hardware testing has been conducted on **Xiaomi 15S Pro (`dijun` / Xiaomi `XRING O1`)**:
 
-- **Designed to be cross-device reusable (estimated portable; untested on other devices)**: `device-parts/bootanimation/`, `hap-signer/`, the ARM64 `TPIDR_EL0` trampoline/Bionic loader core in `hybris-bridge/`, the namespace/IPC skeleton in `sidecar-runtime/`, and the `AnCo` viewport/host bridge framework. Because only Xiaomi 15S Pro is currently available for live hardware testing, compatibility on other SoCs and devices is **estimated rather than hardware-verified** — real-device testing reports and pull requests from developers with other hardware are warmly welcome.
-- **Currently carrying `XRING O1` / `dijun` reference defaults**: Several files still retain `dijun_*` symbol/file prefixes or reference hardware paths (such as the default UDC controller name in `usb-udc-guard`, Arm Mali/G925 paths in `hybris-bridge`, `smart_chg` sysfs paths in `control-center`, and default `1440x3200` DRM geometry in `recovery-updater`; board-specific `AnCo` `.prop` files and OEM MITEE DRM backends have already been moved to `UniOHOS-Devices/xiaomi-xring-o1-bsp`). These reference defaults are kept intact in `v0.1.0` to maintain parity with live-tested builds and will be progressively parameterized via community PRs as additional devices are tested.
+- **Cross-device modules (untested on other hardware)**: `device-parts/bootanimation/`, `hap-signer/`, the ARM64 `TPIDR_EL0` trampoline/Bionic loader core in `hybris-bridge/`, the namespace/IPC skeleton in `sidecar-runtime/`, and the `AnCo` viewport/host bridge framework. Real-device test reports and PRs on other SoCs are welcome.
+- **Remaining `XRING O1` / `dijun` reference defaults**: Several files still carry `dijun_*` symbol/file prefixes or reference hardware paths (such as default UDC names in `usb-udc-guard`, Arm Mali/G925 paths in `hybris-bridge`, and `smart_chg` sysfs paths in `control-center`). Board-specific `AnCo` `.prop` files and OEM TEE DRM backends are already separated into `UniOHOS-Devices/xiaomi-xring-o1-bsp`. Remaining defaults are kept to preserve parity with tested builds and will be parameterized as additional devices are added.
 
 ---
 
-## Build, Verification & Silicon BSP Integration
+## Build, Verification & Integration
 
-- **Architecture & Porting Docs**: See [`UniOHOS/docs`](https://github.com/UniOHOS/docs) (`https://uniohos.github.io/docs/`).
-- **Reference Silicon Integration**: See [`UniOHOS-Devices/xiaomi-xring-o1-bsp`](https://github.com/UniOHOS-Devices/xiaomi-xring-o1-bsp) and [`UniOHOS/devices`](https://github.com/UniOHOS/devices).
-- **Host Verification & Hygiene Gate**:
+- **Documentation**: [`UniOHOS/docs`](https://github.com/UniOHOS/docs) (https://uniohos.github.io/docs/)
+- **Graphical Recovery**: [`UniOHOS/recovery`](https://github.com/UniOHOS/recovery)
+- **Reference Silicon Integration**: [`UniOHOS-Devices/xiaomi-xring-o1-bsp`](https://github.com/UniOHOS-Devices/xiaomi-xring-o1-bsp) and [`UniOHOS/devices`](https://github.com/UniOHOS/devices)
 
 ```bash
 python3 scripts/check_hygiene.py
 make -C device-parts/bootanimation/native-player test-cpu
 ```
 
-## License
+## License & Compliance
 
-Licensed under the [Apache License, Version 2.0](LICENSE). See [`CREDITS.md`](CREDITS.md) for upstream attributions.
+- Licensed under the [Apache License, Version 2.0](LICENSE); see [`CREDITS.md`](CREDITS.md) for upstream attributions.
+- **Compliance & Contributing**: Source and configuration only (zero proprietary binaries); commits require DCO 1.1 sign-off (`git commit -s`). See [`LEGAL.md`](https://github.com/UniOHOS/.github/blob/main/LEGAL.md) and [`CONTRIBUTING.md`](https://github.com/UniOHOS/.github/blob/main/CONTRIBUTING.md).
+- **Non-Affiliation**: Independent open-source community, not affiliated with any silicon or device vendor; brand names are used solely for hardware compatibility identification.

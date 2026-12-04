@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * test_w46_anco_daily_suite.c - Wave 4.6 Normal / ASan+UBSan+LSan / TSan
+ * test_w46_anco_daily_suite.c - Normal / ASan+UBSan+LSan / TSan
  * Comprehensive Verification Suite for Containerized Android 17 (OS4) + GMS Daily Closure:
  *   1. Child-only NS prep (0 host mount pollution) + #88 real cgroup2/v1 freezer
  *      + mtalk:5228 15s wakeup thaw lease + eth0 net_validated seed + 6 redlines

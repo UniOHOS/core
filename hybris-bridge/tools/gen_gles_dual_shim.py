@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """
 Deterministic generator for OpenHarmony GLESv2 / GLESv3 dual-engine shims.
-Audits real Wave 4.3 libGLESv2_impl.so & libGLESv3_impl.so symbol tables and
+Audits real libGLESv2_impl.so & libGLESv3_impl.so symbol tables and
 OS4 libGLES_mali.so export coverage (zero hardcoded or guessed symbol names).
 """
 import argparse
@@ -47,7 +47,7 @@ def read_defined_funcs(path: Path) -> tuple[list[str], list[str]]:
 
 def emit_sym_inc(out_inc: Path, syms: list[str]) -> None:
     lines = [
-        "/* Auto-generated from real Wave 4.3 libGLESv2_impl.so & libGLESv3_impl.so. Do not hand-edit. */",
+        "/* Auto-generated from real libGLESv2_impl.so & libGLESv3_impl.so. Do not hand-edit. */",
         f"#define DIJUN_GLES_GENERATED_SYM_COUNT {len(syms)}U",
         "static const char *const g_dijun_gles_sym_names[DIJUN_GLES_GENERATED_SYM_COUNT] = {",
     ]

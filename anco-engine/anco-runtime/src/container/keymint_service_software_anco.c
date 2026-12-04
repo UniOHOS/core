@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * keymint_service_software_anco.c - Wave 4.6 HB-1 Compliant Pure Software
+ * keymint_service_software_anco.c - HB-1 Compliant Pure Software
  * KeyMint V3 + SecureClock V1 + SharedSecret V1 AIDL HAL Service for OS4 Container
  * (/vendor/bin/hw/android.hardware.security.keymint-service.software).
  *

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * anco_early_setup.c - Wave 4.7 Container Android 17 Bootstrap Early-Init Helper
+ * anco_early_setup.c - Container Android 17 Bootstrap Early-Init Helper
  * (/system/bin/bootstrap/anco_early_setup).
  *
  * Uses TMPDIR -> /data/local/tmp -> /tmp via w47_mkdtemp_safe() and removes its

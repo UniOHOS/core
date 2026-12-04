@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * dijun_anco_ns_init.c - Post-Wave 4.8 Host OHOS musl PIE Container Namespace
+ * dijun_anco_ns_init.c - Host OHOS musl PIE Container Namespace
  * Launcher + Re-Kernel (<2ms Binder/Netlink Wakeup Daemon) + W46 3 P0 Closure:
  *   - Spawns Android 17 (OS4.0.5.0) PID1 inside isolated CLONE_NEWPID|CLONE_NEWNS|
  *     CLONE_NEWUTS|CLONE_NEWNET with child-only rootfs assembly, private binderfs,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """
-100% offline (NO_LOCK) Wave 4.8 Mali-Hybris Dual-GPU deterministic 2-round (R1 == R2)
+100% offline (offline) Mali-Hybris Dual-GPU deterministic 2-round (R1 == R2)
 cross-build + ARM64 OHOS ELF security gate + real Mali ELF closure + Normal /
 ASan+UBSan+LSan / TSan host test suite.
 Zero adb/hdc/fastboot calls; zero binary artifacts written into open-source tree.
@@ -23,15 +23,15 @@ HOME_DIR = Path.home()
 SRC_PKG = Path(__file__).resolve().parent.parent
 WS_ROOT = Path(os.environ.get("UNIOHOS_WORKSPACE", str(SRC_PKG.parents[1].parent)))
 
-W43_OUT = WS_ROOT / "local-build/w43-p0-browser-ime-20261126/out"
-MALI_SO = WS_ROOT / "local-build/gpu-render-audit/images/os4-vendor/lib64/egl/libGLES_mali.so"
-OS4_LIBZ = WS_ROOT / "local-byof/vendor-ota/tmp/audit/rec_tree_4050/system/lib64/libz.so"
-OS4_LIBCPP = WS_ROOT / "local-build/phase2-ril-codec-camera-20261118/local-byof/vendor/sysroot/libc++.so"
-OHOS_MUSL = WS_ROOT / "local-build/phase2-ril-codec-camera-20261118/local-byof/system/sysroot/ld-musl-aarch64.so.1"
+W43_OUT = Path(os.environ.get("UNIOHOS_MESA_OUT", str(WS_ROOT / "local-build/mesa-out")))
+MALI_SO = Path(os.environ.get("UNIOHOS_MALI_SO", str(WS_ROOT / "local-byof/vendor/lib64/egl/libGLES_mali.so")))
+OS4_LIBZ = Path(os.environ.get("UNIOHOS_VENDOR_LIBZ", str(WS_ROOT / "local-byof/vendor/lib64/libz.so")))
+OS4_LIBCPP = Path(os.environ.get("UNIOHOS_VENDOR_LIBCPP", str(WS_ROOT / "local-byof/vendor/sysroot/libc++.so")))
+OHOS_MUSL = Path(os.environ.get("UNIOHOS_OHOS_MUSL", str(WS_ROOT / "local-byof/system/sysroot/ld-musl-aarch64.so.1")))
 W43_EGL = W43_OUT / "libEGL_impl.so"
 W43_VK = W43_OUT / "libvulkan_panfrost.so"
-VENDOR_EROFS = WS_ROOT / "local-build/phase5-wave4.1-r5p1-20261125/erofs/vendor-o1asic-207115-wave4.1-r5p1.erofs"
-FSCK_EROFS = WS_ROOT / "uniohos-tools/erofs-utils/bin/fsck.erofs"
+VENDOR_EROFS = Path(os.environ.get("UNIOHOS_VENDOR_EROFS", str(WS_ROOT / "local-byof/images/vendor.erofs")))
+FSCK_EROFS = Path(os.environ.get("UNIOHOS_FSCK_EROFS", shutil.which("fsck.erofs") or str(WS_ROOT / "uniohos-tools/erofs-utils/bin/fsck.erofs")))
 
 EXPECTED_GLESV2_SHA256 = "a8b4d2a31a80344e85334721cab258e3201b4b5a9e41e9d1e3e661e6766e00f2"
 EXPECTED_GLESV3_SHA256 = "7070f2aef19c85848919d0ee54ac7cb1318846ea49bd28c341339b034507904e"

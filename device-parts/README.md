@@ -2,4 +2,6 @@
 
 # device-parts
 
-Zero-icon Settings hardware control extension (`control-center` including standalone `hap-signer`), DRM dumb-FB touch `recovery-updater` with `fastbootd` and RSA-4096 OTA verification, and native 120Hz GLES3 real-time SDF shader `bootanimation`.
+Settings hardware control extension (`control-center` including standalone `hap-signer`) and native 120Hz GLES3 real-time SDF shader `bootanimation`.
+
+The standalone graphical recovery environment and userspace `fastbootd` live in [`UniOHOS/recovery`](https://github.com/UniOHOS/recovery).

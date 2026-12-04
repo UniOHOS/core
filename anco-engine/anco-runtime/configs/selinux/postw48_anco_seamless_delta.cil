@@ -1,6 +1,6 @@
 ;; ============================================================================
-;; Post-Wave 4.8 Topic 3 Android 17 Seamless Native Fusion Minimal SELinux Delta
-;; Layered cleanly on postw48-sec-fp (vendor_common.postw48.cil) & Wave 4.8 base.
+;; Android 17 Seamless Native Fusion Minimal SELinux Delta
+;; Layered cleanly on postw48-sec-fp (vendor_common.postw48.cil) & base.
 ;; Strict Invariants:
 ;;   - new_domains == 0, new_types == 0
 ;;   - Normal neverallow: 379 -> 379 (+0)

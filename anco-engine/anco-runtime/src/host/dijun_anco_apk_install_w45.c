@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * dijun_anco_apk_install_w45.c - Post-Wave 4.8 Dual-Write, Play-Store Auto-Sync,
+ * dijun_anco_apk_install_w45.c - Dual-Write, Play-Store Auto-Sync,
  * & Stock Hald8Color Camera (com.android.camera) Desktop Shortcut Installer:
  *   1. Streaming 64-bit APK / AXML / ARSC / Adaptive Icon parser (via v3 core)
  *   2. `--live-install`: Real `nsenter` -> `/system/bin/cmd package install -r`

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * camera_provider_dijun_anco.c - Post-Wave 4.8 Container Android 17 (OS4.0.5.0)
+ * camera_provider_dijun_anco.c - Container Android 17 (OS4.0.5.0)
  * Lightweight Bionic AIDL Camera Provider V2 Service
  * (/vendor/bin/hw/android.hardware.camera.provider-service.dijun_anco):
  *

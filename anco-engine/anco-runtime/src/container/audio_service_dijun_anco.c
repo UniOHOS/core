@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * audio_service_dijun_anco.c - Wave 4.9B Container Android 17 (OS4.0.5.0)
+ * audio_service_dijun_anco.c - Container Android 17 (OS4.0.5.0)
  * Full-Duplex True AIDL Audio Core V2 + Audio Effect V2 HAL Service
  * (/vendor/bin/hw/android.hardware.audio.service.dijun_anco):
  *   - Strictly 0.0 dB linear pass-through in container (ZERO -6.00 dB headroom

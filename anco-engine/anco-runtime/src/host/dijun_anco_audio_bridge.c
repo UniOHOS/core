@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * dijun_anco_audio_bridge.c - Wave 4.9B Host OHOS musl PIE Full-Duplex Audio
+ * dijun_anco_audio_bridge.c - Host OHOS musl PIE Full-Duplex Audio
  * Bridge Daemon:
  *   1. 0.0 dB bit-transparent 48kHz S16_LE stereo playback SPSC ring -> OHOS
  *      OH_AudioRenderer with LATENCY_MODE_NORMAL(0) for Media/Voice so streams

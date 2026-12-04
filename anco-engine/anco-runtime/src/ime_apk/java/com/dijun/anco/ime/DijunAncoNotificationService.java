@@ -19,7 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 /**
- * Post-Wave 4.8 Structured Notification Bridge:
+ * Structured Notification Bridge:
  *   1. Caches up to 64 PendingIntents in a ring slot table so HarmonyOS banner clicks
  *      can directly fire PendingIntent.send() into the exact WeChat/QQ/Telegram chat session;
  *   2. Exports notification small/large icon to /data/virt_service/notif_icons/slot_<n>.png;

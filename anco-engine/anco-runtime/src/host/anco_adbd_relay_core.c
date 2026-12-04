@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * anco_adbd_relay_core.c - Wave 4.6 Single-Threaded Lock-Free epoll Non-Blocking
+ * anco_adbd_relay_core.c - Single-Threaded Lock-Free epoll Non-Blocking
  * Multiplexed Network Proxy & Relay Engine:
  *   1. HTTP CONNECT WAN Proxy (172.31.240.1:10808): >= 128 concurrent non-blocking
  *      streams (W46_PROXY_MAX_STREAMS = 128), upstream HTTP proxy chaining, SSRF

@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0
- * w45_anco_gms.h - Unified Post-Wave 4.8 Android 17 (OS4.0.5.0) + GMS/Play
+ * w45_anco_gms.h - Unified Android 17 (OS4.0.5.0) + GMS/Play
  * Seamless Native Fusion Superset Header.
  *
  * Unifies without conflict:
- *   - Wave 4.6 Daily-Driver Viewport / 240Hz Touch / 128-way Epoll Proxy / Audio
- *   - Wave 4.7 & Post-Wave 4.8 Topic 2 51-sym libselinux.so, AVB2, Stealth, sec_mux
- *   - Post-Wave 4.8 Topic 11/12 CONFIG_FUSE_PASSTHROUGH=y & BACKED_BY_FILE EROFS
- *   - Post-Wave 4.8 Topic 3 Seamless Native Fusion:
+ *   - Daily-Driver Viewport / 240Hz Touch / 128-way Epoll Proxy / Audio
+ *   - & 51-sym libselinux.so, AVB2, Stealth, sec_mux
+ *   - Topic 11/12 CONFIG_FUSE_PASSTHROUGH=y & BACKED_BY_FILE EROFS
+ *   - Seamless Native Fusion:
  *       1) 56B BufferHandle ('DJMD' modifier) + 4-slot DMA-BUF + acquire_fence zero-copy
  *          & Host 8.26ms (8,264,463ns) Hardware VSync Shared-Memory Phase Lock;
  *       2) Structured NOTIFY_V2 Banner + <5ms Thaw PendingIntent Jump + Read-Sync Cancel
@@ -527,7 +527,7 @@ typedef struct {
     _Atomic uint64_t underruns;
     _Atomic uint64_t overruns;
     uint8_t          pcm_data[W45_AUDIO_RING_DATA_BYTES];
-    /* Post-Wave 4.8 Full-Duplex Mic Capture SPSC Ring & Ring-0 Call Preemption */
+    /* Full-Duplex Mic Capture SPSC Ring & Ring-0 Call Preemption */
     _Atomic uint32_t mic_capture_active;
     _Atomic uint32_t call_preempt_active; /* 1 during cellular/VoLTE call: mutes & pauses <10ms */
     _Atomic uint64_t call_preempt_seq;

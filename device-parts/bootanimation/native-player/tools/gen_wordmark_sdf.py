@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
-"""Generate a clean-room UOSF v1 Euclidean Signed Distance Field (SDF) wordmark atlas
+"""Generate a independent UOSF v1 Euclidean Signed Distance Field (SDF) wordmark atlas
 from any user-installed TrueType / OpenType font (local build step; zero font data in Git).
 """
 from __future__ import annotations

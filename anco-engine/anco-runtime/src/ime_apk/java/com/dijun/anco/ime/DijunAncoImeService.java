@@ -36,7 +36,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * DijunAncoImeService - Post-Wave 4.8 Container Seamless Bridge Daemon:
+ * DijunAncoImeService - Container Seamless Bridge Daemon:
  *   1. Multiline-preserving SA 3701 <-> Android Clipboard sync (\n escape/unescape);
  *   2. Structured NOTIFY_V2 + NOTIFY_CANCEL + NOTIFY_CLICK PendingIntent session jump;
  *   3. Cross-OS SHARE_IN chooser launch & SHARE_OUT relay;

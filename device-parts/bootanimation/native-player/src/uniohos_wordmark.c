@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * uniohos_wordmark.c - Clean-room UOSF v1 SDF loader + procedural geometric fallback.
+ * uniohos_wordmark.c - Independent UOSF v1 SDF loader + procedural geometric fallback.
  */
 #include "uniohos_wordmark.h"
 
@@ -114,7 +114,7 @@ int uniohos_wordmark_load_file(const char *path, uniohos_wordmark_atlas_t *out)
     return 0;
 }
 
-/* ---------- Clean-Room Procedural Geometric SDF Fallback ("UniOHOS") ---------- */
+/* ---------- Independent Procedural Geometric SDF Fallback ("UniOHOS") ---------- */
 
 static inline float minf(float a, float b) { return a < b ? a : b; }
 static inline float maxf(float a, float b) { return a > b ? a : b; }

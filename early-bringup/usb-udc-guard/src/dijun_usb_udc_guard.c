@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0
- * dijun_usb_udc_guard.c - Wave 4.8 USB dwc3 UDC Self-Heal & Developer-Options Guard v3
+ * dijun_usb_udc_guard.c - USB dwc3 UDC Self-Heal & Developer-Options Guard v3
  * Target: /vendor/bin/dijun_usb_udc_guard (static AArch64 PAC+BTI)
  *
- * Wave 4.8 (W48-P5) Contract:
+ * Contract:
  *   - Strictly follows persist.hdc.mode.usb (abstract injectable reader for unit tests):
  *       * OFF (disable / unreadable): physically unlinks ffs.dijunhdc (and legacy f2).
  *         Protects boot first-15s ttyACM0 golden rescue window (uptime < 15000ms) and
@@ -15,7 +15,7 @@
  *   - Enforces unique singleton flock lock (default /data/vendor/dijun/usb_udc_guard.lock,
  *     fail-closed on lock contention or open failure in daemon mode).
  *   - Zero /proc directory traversal in steady-state healthy or OFF polling.
- *   - Preserves Wave 4.4 OTG/DP dwc3-absent NOOP & instant reappear rebind.
+ *   - Preserves OTG/DP dwc3-absent NOOP & instant reappear rebind.
  */
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE

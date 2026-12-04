@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0
- * uniohos_ohos_main.c - Clean-room Native 120Hz GPU Bootanimation for OpenHarmony / HarmonyOS.
+ * uniohos_ohos_main.c - Independent Native 120Hz GPU Bootanimation for OpenHarmony / HarmonyOS.
  *
  * Design contract:
  *   - Pure C11 with DT_NEEDED = [libc.so] ONLY; zero hard link to C++ system libs.
@@ -722,10 +722,10 @@ int main(int argc, char **argv)
     }
     if (rt.eglSwapInterval) (void)rt.eglSwapInterval(dpy, 1);
 
-    /* 6. Load SDF Wordmark Atlas (file or clean-room builtin) + Compile GLES3 Shaders */
+    /* 6. Load SDF Wordmark Atlas (file or independent builtin) + Compile GLES3 Shaders */
     uniohos_wordmark_atlas_t atlas;
     if (uniohos_wordmark_load_file(opt.wordmark_path, &atlas) != 0) {
-        log_msg("wordmark file not found (%s); using clean-room builtin SDF", opt.wordmark_path);
+        log_msg("wordmark file not found (%s); using independent builtin SDF", opt.wordmark_path);
         if (uniohos_wordmark_synth_builtin(&atlas) != 0) {
             maybe_exec_fallback(opt.fallback_exec, "wordmark synth failed");
             return 1;
